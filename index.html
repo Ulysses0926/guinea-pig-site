@@ -27,7 +27,7 @@
 
   /* Header */
   /* 清明上河鼠圖 長卷橫幅 */
-  .scroll-banner { position: relative; overflow: hidden; width: 100%; max-width: 100%; min-width: 0; contain: inline-size layout paint; border-radius: 18px; margin: 4px 0 22px; box-shadow: 0 8px 24px rgba(122,78,46,.18); border: 3px solid #E9D9BE; background: #E9D9BE; }
+  .scroll-banner { position: relative; overflow: hidden; width: 100%; max-width: 100%; min-width: 0; contain: inline-size layout paint; border-radius: 18px; margin: 36px 0 0; box-shadow: 0 8px 24px rgba(122,78,46,.18); border: 3px solid #E9D9BE; background: #E9D9BE; }
   .scroll-track { display: flex; width: max-content; will-change: transform; animation: scrollpan 90s linear infinite; }
   .scroll-track img { height: 220px; width: auto; display: block; user-select: none; -webkit-user-drag: none; }
   .scroll-banner:hover .scroll-track { animation-play-state: paused; }
@@ -47,8 +47,14 @@
           padding: 14px 16px; background: linear-gradient(180deg, rgba(255,244,232,.96) 60%, rgba(255,244,232,0));
           backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin-bottom: 28px; }
   .tab-group { display: inline-flex; gap: 6px; padding: 7px; background: #FFFFFF;
+               max-width: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+               scrollbar-width: none; -webkit-overflow-scrolling: touch;
                border-radius: 999px; box-shadow: 0 10px 30px rgba(180,120,70,.16), inset 0 0 0 1px rgba(180,120,70,.06); }
-  .tab-btn { border: none; cursor: pointer; font-size: 15.5px; font-weight: 700;
+  .tab-group::-webkit-scrollbar { display: none; }
+  .tab-group.fade-r { -webkit-mask-image: linear-gradient(90deg,#000 calc(100% - 56px),transparent); mask-image: linear-gradient(90deg,#000 calc(100% - 56px),transparent); }
+  .tab-group.fade-l { -webkit-mask-image: linear-gradient(270deg,#000 calc(100% - 56px),transparent); mask-image: linear-gradient(270deg,#000 calc(100% - 56px),transparent); }
+  .tab-group.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent); mask-image: linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent); }
+  .tab-btn { flex-shrink: 0; white-space: nowrap; border: none; cursor: pointer; font-size: 15.5px; font-weight: 700;
              padding: 11px 24px; border-radius: 999px; transition: all 0.2s ease;
              background: transparent; color: #7A4E2E; font-family: 'Noto Sans TC', sans-serif; }
   .tab-btn.active { background: linear-gradient(120deg, #FFB872, #F59E54); color: #5C3413;
@@ -238,7 +244,7 @@
     .header h1 { font-size: 32px; }
     .header .hero-emoji { font-size: 56px; }
     .tabs { padding: 12px 8px; }
-    .tab-group { flex-wrap: wrap; gap: 5px; padding: 5px; }
+    .tab-group { gap: 5px; padding: 5px; }
     .tab-btn { font-size: 13px; padding: 12px 14px; min-height: 44px; }
     .breed-grid { grid-template-columns: 1fr; }
     .diet-grid { grid-template-columns: 1fr 1fr; }
@@ -268,21 +274,13 @@
     <p>認識這些圓滾滾的小可愛</p>
   </header>
 
-  <section class="scroll-banner" aria-label="清明上河鼠圖長卷">
-    <div class="scroll-track">
-      <img src="img/scroll_banner.webp" alt="以清明上河圖風格繪製的天竺鼠市集長卷" decoding="async">
-      <img src="img/scroll_banner.webp" alt="" aria-hidden="true" decoding="async">
-    </div>
-    <span class="scroll-caption">清明上河鼠圖 · 滑鼠停留可暫停</span>
-  </section>
-
   <nav class="tabs" aria-label="百科分類">
     <div class="tab-group" role="tablist">
       <button class="tab-btn active" id="tabBreedsBtn" data-tab="breeds" role="tab" aria-controls="tab-breeds" aria-selected="true">品種介紹</button>
       <button class="tab-btn" id="tabHabitsBtn" data-tab="habits" role="tab" aria-controls="tab-habits" aria-selected="false">生活習慣</button>
       <button class="tab-btn" id="tabDietBtn" data-tab="diet" role="tab" aria-controls="tab-diet" aria-selected="false">飲食指南</button>
-      <button class="tab-btn" id="tabSoundsBtn" data-tab="sounds" role="tab" aria-controls="tab-sounds" aria-selected="false">叫聲圖鑑</button>
       <button class="tab-btn" data-tab="game" id="tabGameBtn" role="tab" aria-controls="tab-game" aria-selected="false">🎮 小遊戲</button>
+      <button class="tab-btn" id="tabSoundsBtn" data-tab="sounds" role="tab" aria-controls="tab-sounds" aria-selected="false">叫聲圖鑑</button>
     </div>
   </nav>
 
@@ -696,6 +694,14 @@
   </div>
   </main>
 
+  <section class="scroll-banner" aria-label="清明上河鼠圖長卷">
+    <div class="scroll-track">
+      <img src="img/scroll_banner.webp" alt="以清明上河圖風格繪製的天竺鼠市集長卷" decoding="async">
+      <img src="img/scroll_banner.webp" alt="" aria-hidden="true" decoding="async">
+    </div>
+    <span class="scroll-caption">清明上河鼠圖 · 滑鼠停留可暫停</span>
+  </section>
+
   <footer class="footer">🐹 用愛守護每一隻小天竺鼠</footer>
 </div>
 
@@ -710,8 +716,21 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.add('active');
     btn.setAttribute('aria-selected', 'true');
     document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    const g = btn.parentElement;
+    g.scrollTo({ left: btn.offsetLeft - (g.clientWidth - btn.offsetWidth) / 2, behavior: 'smooth' });
   });
 });
+(function(){
+  const g = document.querySelector('.tab-group');
+  function fade(){
+    g.classList.toggle('fade-l', g.scrollLeft > 4);
+    g.classList.toggle('fade-r', g.scrollLeft + g.clientWidth < g.scrollWidth - 4);
+  }
+  g.addEventListener('scroll', fade, { passive: true });
+  window.addEventListener('resize', fade);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fade);
+  fade();
+})();
 </script>
 <script src="game.js?v=20260921"></script>
 <script src="https://feedback-relay.2vkhym52rn.workers.dev/widget.js" data-site="guinea-pig" defer></script>
