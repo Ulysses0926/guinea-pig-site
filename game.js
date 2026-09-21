@@ -1,4 +1,4 @@
-// 鼠鼠迴轉食堂：30 秒限時，左鍵吃、右鍵踢。美工全部為手寫 SVG。
+// 鼠鼠迴轉食堂：60 秒限時，左鍵吃、右鍵踢。美工全部為手寫 SVG。
 (function(){
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
@@ -6,12 +6,12 @@
   canvas.width = W; canvas.height = H;
 
   const CFG = {
-    roundTime: 30, countdown: 1.5,
+    roundTime: 60, countdown: 1.5,
     stunMild: 0.5, stunSevere: 1.0,
     badChance: 0.36, suppChance: 0.08, comboCap: 10,
     slotX: [400, 560, 700, 830], beltY: 385, mouth: {x:400, y:247}
   };
-  const BEST_KEY = 'gp_sushi_best';
+  const BEST_KEY = 'gp_sushi_best_60';
 
   // ---------- 美工：食物（viewBox 100x100） ----------
   const SKB = 'stroke="#7A4E2E" stroke-linecap="round" stroke-linejoin="round"';

@@ -681,7 +681,7 @@
         <div class="game-canvas-wrap">
           <canvas class="game-canvas" id="gameCanvas"></canvas>
           <div class="game-hud" id="gameHud" style="display:none;">
-            <div id="gameTime">⏱ 30.0</div>
+            <div id="gameTime">⏱ 60.0</div>
             <div class="stamina-wrap"><div class="stamina-bar" id="gameTimeBar"></div></div>
             <div class="score-display" id="gameScore">🏆 0</div>
             <div id="gameBest">👑 0</div>
@@ -693,7 +693,7 @@
         </div>
         <div class="game-overlay" id="gameStart">
           <h2>🐹 鼠鼠迴轉食堂</h2>
-          <div class="subtitle">30 秒內拿最高分！</div>
+          <div class="subtitle">60 秒內拿最高分！</div>
           <div class="instructions">
             😋 <b>左鍵＝吃</b>能吃的　🦶 <b>右鍵＝踢掉</b>不能吃的<br>
             ⚠️ 吃錯會肚子痛麻痺 <b>0.5～1 秒</b>，期間按鍵無效
@@ -784,7 +784,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       <span class="help-pin" style="left:58%;top:80%">7</span>
     </div>
     <ol class="help-legend">
-      <li><b>剩餘時間</b>：30 秒倒數，最後 5 秒變紅</li>
+      <li><b>剩餘時間</b>：60 秒倒數，最後 5 秒變紅</li>
       <li><b>分數／最高分</b>：🏆 本局分數、👑 這台裝置的最高分</li>
       <li><b>主角</b>：吃錯會變肚子痛表情並麻痺，旁邊出現倒數條</li>
       <li><b>虛線框</b>：現在要判斷的食物，下方有名稱</li>
@@ -798,7 +798,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     <button class="game-start-btn" id="helpOk" type="button">知道了</button>
   </div>
 </div>
-<script src="game.js?v=20260921b"></script>
+<script src="game.js?v=20260921c"></script>
 <script src="https://feedback-relay.2vkhym52rn.workers.dev/widget.js" data-site="guinea-pig" defer></script>
 <script>
 // 橫幅動畫保險：若 CSS 動畫沒跑（部分手機/省電模式），改用 JS 推進
