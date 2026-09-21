@@ -1,0 +1,515 @@
+// 鼠鼠迴轉食堂：30 秒限時，左鍵吃、右鍵踢。美工全部為手寫 SVG。
+(function(){
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 500;
+  canvas.width = W; canvas.height = H;
+
+  const CFG = {
+    roundTime: 30, countdown: 1.5,
+    stunMild: 0.5, stunSevere: 1.0,
+    badChance: 0.36, suppChance: 0.08, comboCap: 10,
+    slotX: [400, 560, 700, 830], beltY: 385, mouth: {x:400, y:247}
+  };
+  const BEST_KEY = 'gp_sushi_best';
+
+  // ---------- 美工：食物（viewBox 100x100） ----------
+  const SKB = 'stroke="#7A4E2E" stroke-linecap="round" stroke-linejoin="round"';
+  const SK = SKB+' stroke-width="4"', SK3 = SKB+' stroke-width="3"';
+  const ART = {
+    hay:
+      [[22,22,-21.8],[36,16,-10.4],[50,13,0],[64,16,10.4],[78,22,21.8]].map(p=>
+        '<path d="M50 92 L'+p[0]+' '+p[1]+'" stroke="#7A4E2E" stroke-width="9" stroke-linecap="round"/>'+
+        '<path d="M50 92 L'+p[0]+' '+p[1]+'" stroke="#B7C468" stroke-width="4" stroke-linecap="round"/>').join('')+
+      [[22,22,-21.8],[36,16,-10.4],[50,13,0],[64,16,10.4],[78,22,21.8]].map(p=>
+        '<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="5.5" ry="12" transform="rotate('+p[2]+' '+p[0]+' '+p[1]+')" fill="#8FA04A" '+SK3+'/>').join('')+
+      '<rect x="37" y="60" width="26" height="10" rx="4" fill="#C05040" '+SK3+'/>',
+    pepper:
+      '<path d="M50 30 C30 22 14 36 18 58 C21 80 34 90 42 86 C47 90 53 90 58 86 C66 90 79 80 82 58 C86 36 70 22 50 30Z" fill="#E0523A" '+SK+'/>'+
+      '<path d="M42 84 C37 68 38 50 44 36 M58 84 C63 68 62 50 56 36" fill="none" stroke="#A8321F" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<path d="M45 31 C45 20 50 14 58 11 L63 18 C57 20 56 25 56 31Z" fill="#6FA04E" '+SK3+'/>'+
+      '<ellipse cx="29" cy="50" rx="4" ry="10" fill="#FFF" opacity=".55"/>',
+    lettuce:
+      '<path d="M50 92 C30 88 16 66 20 40 C18 30 26 28 28 20 C36 22 40 12 50 10 C60 12 64 22 72 20 C74 28 82 30 80 40 C84 66 70 88 50 92Z" fill="#8CC26A" '+SK+'/>'+
+      '<path d="M50 88 C38 82 30 62 34 40 C40 30 44 26 50 22 C56 26 60 30 66 40 C70 62 62 82 50 88Z" fill="#B9DD8E"/>'+
+      '<path d="M50 90 L50 30 M50 70 L38 56 M50 70 L62 56 M50 52 L40 40 M50 52 L60 40" fill="none" stroke="#F2F7E0" stroke-width="4" stroke-linecap="round"/>',
+    cucumber:
+      '<g transform="rotate(-25 50 50)"><rect x="10" y="34" width="76" height="26" rx="13" fill="#5E9C4A" '+SK+'/>'+
+      '<path d="M22 42 H74" stroke="#8CC26A" stroke-width="4" stroke-linecap="round"/>'+
+      '<circle cx="30" cy="52" r="1.8" fill="#3E7030"/><circle cx="46" cy="53" r="1.8" fill="#3E7030"/><circle cx="62" cy="52" r="1.8" fill="#3E7030"/></g>'+
+      '<circle cx="68" cy="72" r="17" fill="#5E9C4A" '+SK+'/><circle cx="68" cy="72" r="12" fill="#E4F5C4"/>'+
+      '<ellipse cx="68" cy="66" rx="1.6" ry="3" fill="#B5D08A"/><ellipse cx="62" cy="75" rx="1.6" ry="3" transform="rotate(60 62 75)" fill="#B5D08A"/><ellipse cx="74" cy="75" rx="1.6" ry="3" transform="rotate(-60 74 75)" fill="#B5D08A"/>',
+    carrot:
+      '<path d="M34 30 C24 22 18 12 22 5 C31 10 38 20 40 28Z" fill="#6FA04E" '+SK3+'/>'+
+      '<path d="M30 34 C18 32 9 26 7 18 C18 17 28 22 34 30Z" fill="#7DB35A" '+SK3+'/>'+
+      '<path d="M28 30 C40 20 56 26 61 38 C68 56 82 78 90 94 C72 86 48 72 33 59 C22 50 20 38 28 30Z" fill="#F08A3C" '+SK+'/>'+
+      '<path d="M44 34 l7 7 M38 50 l8 5 M58 56 l7 5 M60 74 l7 3" stroke="#C0621F" stroke-width="2.5" stroke-linecap="round"/>',
+    broccoli:
+      '<path d="M41 58 L38 90 Q50 96 62 90 L59 58Z" fill="#9CC76A" '+SK+'/>'+
+      '<circle cx="30" cy="48" r="16" fill="#4E8C3E" '+SK+'/><circle cx="70" cy="48" r="16" fill="#4E8C3E" '+SK+'/>'+
+      '<circle cx="50" cy="34" r="21" fill="#5A9A48" '+SK+'/><circle cx="40" cy="58" r="12" fill="#4E8C3E" '+SK+'/><circle cx="60" cy="58" r="12" fill="#4E8C3E" '+SK+'/>'+
+      '<circle cx="44" cy="28" r="3" fill="#8CC26A"/><circle cx="56" cy="36" r="2.5" fill="#8CC26A"/><circle cx="28" cy="44" r="2.5" fill="#8CC26A"/><circle cx="72" cy="46" r="2.5" fill="#8CC26A"/>',
+    apple:
+      '<path d="M50 34 C40 24 18 28 18 54 C18 76 34 92 44 90 C48 90 49 88 50 88 C51 88 52 90 56 90 C66 92 82 76 82 54 C82 28 60 24 50 34Z" fill="#D9473A" '+SK+'/>'+
+      '<path d="M50 34 C50 26 52 20 56 15" fill="none" '+SK+'/>'+
+      '<path d="M57 22 C64 11 76 13 80 16 C75 27 64 29 57 22Z" fill="#6FA04E" '+SK3+'/>'+
+      '<ellipse cx="31" cy="50" rx="5" ry="10" transform="rotate(15 31 50)" fill="#FFF" opacity=".5"/>',
+    strawberry:
+      '<path d="M50 93 C34 83 16 61 20 41 C24 27 40 27 50 33 C60 27 76 27 80 41 C84 61 66 83 50 93Z" fill="#E5484D" '+SK+'/>'+
+      [[36,48],[50,46],[64,48],[30,62],[43,62],[57,62],[70,62],[40,75],[52,76],[62,74]].map(p=>'<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="1.8" ry="2.8" fill="#FCE08A"/>').join('')+
+      '<path d="M50 36 L36 30 L43 24 L38 13 L50 20 L62 13 L57 24 L64 30Z" fill="#6FA04E" '+SK3+'/>',
+    vitc:
+      '<circle cx="50" cy="52" r="35" fill="#F7A63C" '+SK+'/><circle cx="50" cy="52" r="27" fill="none" stroke="#FFD58A" stroke-width="3"/>'+
+      '<path d="M62 40 A16 16 0 1 0 62 64" fill="none" stroke="#FFF8F0" stroke-width="8" stroke-linecap="round"/>'+
+      '<path d="M82 14 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5Z" fill="#FFD58A" stroke="#7A4E2E" stroke-width="2" stroke-linejoin="round"/>',
+    probiotic:
+      '<rect x="28" y="32" width="44" height="58" rx="9" fill="#DCEBF5" '+SK+'/>'+
+      '<rect x="33" y="14" width="34" height="18" rx="5" fill="#4E7AB0" '+SK+'/>'+
+      '<path d="M40 18 V28 M50 18 V28 M60 18 V28" stroke="#2F5788" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<rect x="28" y="46" width="44" height="30" fill="#FFF8F0" stroke="#7A4E2E" stroke-width="3"/>'+
+      '<rect x="34" y="52" width="16" height="7" rx="3.5" fill="#F28AB0"/><rect x="50" y="63" width="16" height="7" rx="3.5" fill="#6FB6D9"/><circle cx="60" cy="55" r="3.5" fill="#8CC26A"/><circle cx="40" cy="67" r="3.5" fill="#F7A63C"/>',
+    chocolate:
+      '<g transform="rotate(-12 50 50)"><rect x="22" y="12" width="56" height="54" rx="5" fill="#6B3E26" '+SK+'/>'+
+      '<rect x="28" y="18" width="19" height="15" rx="2" fill="#855234"/><rect x="53" y="18" width="19" height="15" rx="2" fill="#855234"/>'+
+      '<rect x="28" y="38" width="19" height="12" rx="2" fill="#855234"/><rect x="53" y="38" width="19" height="12" rx="2" fill="#855234"/>'+
+      '<rect x="18" y="56" width="64" height="34" rx="4" fill="#C05040" '+SK+'/>'+
+      '<polygon points="18,62 22,50 30,58 38,50 46,58 54,50 62,58 70,50 78,58 82,50 82,63 18,63" fill="#E8E2D6" '+SK3+'/>'+
+      '<rect x="30" y="70" width="40" height="9" rx="4.5" fill="#F4C9A0"/></g>',
+    onion:
+      '<path d="M50 24 C47 14 50 10 46 5 M50 24 C53 16 55 12 59 8" fill="none" stroke="#7A4E2E" stroke-width="7" stroke-linecap="round"/>'+
+      '<path d="M50 24 C47 14 50 10 46 5 M50 24 C53 16 55 12 59 8" fill="none" stroke="#8CC26A" stroke-width="3" stroke-linecap="round"/>'+
+      '<path d="M50 22 C46 30 22 40 20 62 C20 80 36 90 50 90 C64 90 80 80 80 62 C78 40 54 30 50 22Z" fill="#B86F9E" '+SK+'/>'+
+      '<path d="M50 27 C40 44 36 66 44 88 M50 27 C60 44 64 66 56 88 M38 40 C28 54 28 72 34 82 M62 40 C72 54 72 72 66 82" fill="none" stroke="#8A4A78" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<path d="M44 90 l-2 6 M50 91 v6 M56 90 l2 6" stroke="#7A4E2E" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<ellipse cx="32" cy="58" rx="3.5" ry="8" fill="#FFF" opacity=".4"/>',
+    potato:
+      '<path d="M60 22 C58 12 64 8 70 6 C72 14 70 20 66 25Z" fill="#9CC76A" '+SK3+'/>'+
+      '<path d="M24 40 C30 20 58 16 74 28 C90 40 88 70 72 82 C56 92 30 88 20 70 C14 58 18 48 24 40Z" fill="#C9A06A" '+SK+'/>'+
+      '<ellipse cx="38" cy="44" rx="4" ry="2.5" fill="#9C7444"/><ellipse cx="62" cy="40" rx="3.5" ry="2.2" fill="#9C7444"/><ellipse cx="54" cy="62" rx="4" ry="2.5" fill="#9C7444"/><ellipse cx="32" cy="66" rx="3.5" ry="2.2" fill="#9C7444"/><ellipse cx="72" cy="60" rx="3.5" ry="2.2" fill="#9C7444"/>',
+    avocado:
+      '<path d="M50 10 C38 10 34 26 30 40 C22 52 18 66 24 78 C30 90 42 94 50 94 C58 94 70 90 76 78 C82 66 78 52 70 40 C66 26 62 10 50 10Z" fill="#4E7A3A" '+SK+'/>'+
+      '<path d="M50 10 C38 10 34 26 30 40 C22 52 18 66 24 78 C30 90 42 94 50 94 C58 94 70 90 76 78 C82 66 78 52 70 40 C66 26 62 10 50 10Z" fill="#CFE085" transform="translate(50 56) scale(.8) translate(-50 -56)"/>'+
+      '<circle cx="50" cy="68" r="14" fill="#8A5636" '+SK3+'/><ellipse cx="45" cy="63" rx="3" ry="5" transform="rotate(30 45 63)" fill="#FFF" opacity=".4"/>',
+    candy:
+      '<g transform="rotate(-20 50 50)"><path d="M32 50 L8 32 Q15 50 8 68Z" fill="#F9C2D6" '+SK+'/><path d="M68 50 L92 32 Q85 50 92 68Z" fill="#F9C2D6" '+SK+'/>'+
+      '<circle cx="50" cy="50" r="21" fill="#F28AB0" '+SK+'/>'+
+      '<path d="M50 50 C50 40 62 38 64 48 C66 60 50 68 40 60 C30 50 38 34 52 33" fill="none" stroke="#FFF8F0" stroke-width="4" stroke-linecap="round"/></g>',
+    bread:
+      '<path d="M22 40 C12 36 14 16 32 18 C40 10 60 10 68 18 C86 16 88 36 78 40 L78 84 Q78 88 74 88 L26 88 Q22 88 22 84Z" fill="#D9974E" '+SK+'/>'+
+      '<path d="M22 40 C12 36 14 16 32 18 C40 10 60 10 68 18 C86 16 88 36 78 40 L78 84 Q78 88 74 88 L26 88 Q22 88 22 84Z" fill="#FBE6B8" transform="translate(50 50) scale(.8) translate(-50 -50)"/>'+
+      '<circle cx="42" cy="46" r="2.5" fill="#EBCB8E"/><circle cx="58" cy="58" r="3" fill="#EBCB8E"/><circle cx="44" cy="68" r="2.5" fill="#EBCB8E"/><circle cx="60" cy="40" r="2" fill="#EBCB8E"/>'
+  };
+
+  // cat: g 可吃 / s 保健品 / m 輕度錯誤（麻痺 0.5s）/ x 嚴重錯誤（麻痺 1s）
+  const FOODS = [
+    {id:'hay',n:'提摩西草',cat:'g',sc:10,w:22,tip:'主食！需無限量供應來磨牙'},
+    {id:'pepper',n:'甜椒',cat:'g',sc:10,w:15,tip:'維生素C之王！每日可給'},
+    {id:'lettuce',n:'蘿蔓生菜',cat:'g',sc:10,w:14,tip:'選蘿蔓生菜，別選冰山生菜'},
+    {id:'cucumber',n:'小黃瓜',cat:'g',sc:10,w:12,tip:'水分多，夏天適量補水'},
+    {id:'carrot',n:'紅蘿蔔',cat:'g',sc:10,w:12,tip:'糖分高，當點心少量給'},
+    {id:'broccoli',n:'花椰菜',cat:'g',sc:10,w:10,tip:'富含維C，但吃多易脹氣'},
+    {id:'apple',n:'蘋果',cat:'g',sc:10,w:8,tip:'記得去籽！籽含氰化物'},
+    {id:'strawberry',n:'草莓',cat:'g',sc:10,w:7,tip:'糖分高，偶爾當獎勵'},
+    {id:'vitc',n:'維他命C',cat:'s',sc:20,w:5,tip:'天竺鼠無法自行合成維C！'},
+    {id:'probiotic',n:'益生菌',cat:'s',sc:20,w:3,tip:'幫助腸道菌群健康'},
+    {id:'chocolate',n:'巧克力',cat:'x',sc:5,w:8,tip:'含可可鹼，劇毒！'},
+    {id:'onion',n:'洋蔥',cat:'x',sc:5,w:7,tip:'破壞紅血球，可致命！'},
+    {id:'potato',n:'馬鈴薯',cat:'m',sc:5,w:8,tip:'含龍葵鹼，生食有毒'},
+    {id:'avocado',n:'酪梨',cat:'m',sc:5,w:7,tip:'含 persin，天竺鼠不能代謝'},
+    {id:'candy',n:'糖果',cat:'m',sc:5,w:9,tip:'糖鹽添加物通通不行'},
+    {id:'bread',n:'麵包',cat:'m',sc:5,w:9,tip:'穀物難消化，容易脹氣'}
+  ];
+  const POOL = {
+    good: FOODS.filter(f=>f.cat==='g'), supp: FOODS.filter(f=>f.cat==='s'),
+    bad: FOODS.filter(f=>f.cat==='m'||f.cat==='x')
+  };
+
+  // ---------- 美工：主角（viewBox 300x230） ----------
+  function pigSVG(pose){
+    const P=SKB+' stroke-width="5"', P4=SKB+' stroke-width="4"';
+    const happyEyes='<path d="M72 118 q10 -13 20 0 M148 118 q10 -13 20 0" fill="none" '+P+'/>';
+    const dotEyes='<circle cx="82" cy="115" r="9" fill="#2B1D12"/><circle cx="158" cy="115" r="9" fill="#2B1D12"/><circle cx="85" cy="112" r="3" fill="#FFF"/><circle cx="161" cy="112" r="3" fill="#FFF"/>';
+    const nose='<ellipse cx="120" cy="138" rx="9" ry="6" fill="#E58A8A" stroke="#7A4E2E" stroke-width="3"/>';
+    const blush='<ellipse cx="66" cy="146" rx="13" ry="7" fill="#F4A8A0" opacity=".65"/><ellipse cx="174" cy="146" rx="13" ry="7" fill="#F4A8A0" opacity=".65"/>';
+    const restPaws='<ellipse cx="90" cy="206" rx="17" ry="11" fill="#FFF8F0" '+P4+'/><ellipse cx="150" cy="206" rx="17" ry="11" fill="#FFF8F0" '+P4+'/>';
+    let eyes=dotEyes, mouth, paws=restPaws, tint='', extra='', cheeks=blush;
+    if(pose==='eat'){
+      eyes=happyEyes;
+      mouth='<ellipse cx="120" cy="160" rx="16" ry="14" fill="#8A3A30" '+P4+'/><ellipse cx="120" cy="167" rx="9" ry="5" fill="#E58A8A"/><rect x="113" y="147" width="14" height="8" rx="2" fill="#FFF" stroke="#7A4E2E" stroke-width="2"/>';
+    }else if(pose==='chew'){
+      eyes=happyEyes;
+      cheeks='<circle cx="62" cy="150" r="21" fill="#F2B277" '+P4+'/><circle cx="178" cy="150" r="21" fill="#F2B277" '+P4+'/><ellipse cx="60" cy="152" rx="10" ry="6" fill="#F4A8A0" opacity=".7"/><ellipse cx="180" cy="152" rx="10" ry="6" fill="#F4A8A0" opacity=".7"/>';
+      mouth='<path d="M108 152 q6 7 12 0 q6 7 12 0" fill="none" '+P4+'/>';
+    }else if(pose==='sick'){
+      eyes='<path d="M70 105 l20 10 l-20 10 M170 105 l-20 10 l20 10" fill="none" '+P+'/>';
+      tint='<ellipse cx="120" cy="92" rx="92" ry="46" fill="#8FBF6A" opacity=".55" clip-path="url(#b)"/>';
+      mouth='<path d="M100 158 q7 -9 13 0 t13 0 t13 0" fill="none" '+P4+'/>';
+      cheeks='';
+      paws='<ellipse cx="102" cy="196" rx="19" ry="11" transform="rotate(-18 102 196)" fill="#FFF8F0" '+P4+'/><ellipse cx="138" cy="196" rx="19" ry="11" transform="rotate(18 138 196)" fill="#FFF8F0" '+P4+'/>';
+      extra='<path d="M120 176 m0 0 a4 4 0 1 1 -5 -4 a8 8 0 1 1 12 8 a13 13 0 1 1 -19 -13" fill="none" stroke="#C05040" stroke-width="3.5" stroke-linecap="round"/>'+
+            '<path d="M52 176 l10 6 l-10 6 l10 6 M188 176 l-10 6 l10 6 l-10 6" fill="none" stroke="#C05040" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+
+            '<path d="M196 52 c6 9 9 13 9 18 a9 9 0 0 1 -18 0 c0 -5 3 -9 9 -18Z" fill="#9CCBE8" stroke="#7A4E2E" stroke-width="3"/>'+
+            '<path d="M36 40 c5 7 7 10 7 14 a7 7 0 0 1 -14 0 c0 -4 2 -7 7 -14Z" fill="#9CCBE8" stroke="#7A4E2E" stroke-width="3"/>';
+    }else if(pose==='kick'){
+      eyes=dotEyes+'<path d="M66 98 l26 9 M174 98 l-26 9" fill="none" '+P+'/>';
+      mouth='<ellipse cx="120" cy="156" rx="6" ry="7" fill="#8A3A30" stroke="#7A4E2E" stroke-width="3"/>';
+      paws='<ellipse cx="150" cy="206" rx="17" ry="11" fill="#FFF8F0" '+P4+'/>'+
+           '<g transform="rotate(-24 20 196)"><ellipse cx="14" cy="196" rx="30" ry="15" fill="#FFF8F0" '+P4+'/><path d="M-10 190 v12 M0 187 v14" stroke="#7A4E2E" stroke-width="3" stroke-linecap="round"/></g>'+
+           '<path d="M-24 160 h-16 M-22 176 h-22 M-26 222 h-16" stroke="#C05040" stroke-width="5" stroke-linecap="round"/>';
+    }else{
+      mouth='<path d="M120 144 v8 M120 152 q-8 9 -16 2 M120 152 q8 9 16 2" fill="none" '+P4+'/>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 0 360 230" width="720" height="460">'+
+      '<defs><clipPath id="b"><ellipse cx="120" cy="130" rx="100" ry="80"/></clipPath></defs>'+
+      '<ellipse cx="34" cy="74" rx="21" ry="16" transform="rotate(-28 34 74)" fill="#C98A5A" '+P+'/><ellipse cx="206" cy="74" rx="21" ry="16" transform="rotate(28 206 74)" fill="#C98A5A" '+P+'/>'+
+      '<ellipse cx="120" cy="130" rx="100" ry="80" fill="#E8A25C"/>'+
+      '<g clip-path="url(#b)"><ellipse cx="196" cy="104" rx="52" ry="62" fill="#B8703A"/><ellipse cx="120" cy="124" rx="36" ry="78" fill="#FFF8F0"/><ellipse cx="120" cy="212" rx="70" ry="36" fill="#FFF8F0"/></g>'+
+      tint+
+      '<ellipse cx="120" cy="130" rx="100" ry="80" fill="none" '+P+'/>'+
+      '<path d="M104 56 q6 -12 16 -4 q8 -10 16 2" fill="none" '+P4+'/>'+
+      cheeks+eyes+nose+mouth+extra+paws+'</svg>';
+  }
+
+  const IMG = {};
+  function loadSVG(key, svg){
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    IMG[key] = im;
+  }
+  FOODS.forEach(f=>loadSVG(f.id,'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="300" height="300">'+ART[f.id]+'</svg>'));
+  ['idle','eat','chew','sick','kick'].forEach(p=>loadSVG('pig_'+p,pigSVG(p)));
+
+  // ---------- 狀態 ----------
+  let S=null, animId=null, lt=0, gameTabActive=false, eatLog=[], best=0;
+  try{ best=parseInt(localStorage.getItem(BEST_KEY),10)||0; }catch(e){}
+
+  const $=id=>document.getElementById(id);
+  const elTime=$('gameTime'), elBar=$('gameTimeBar'), elScore=$('gameScore'), elBest=$('gameBest'),
+        elTip=$('gameTip'), btnEat=$('btnEat'), btnKick=$('btnKick');
+
+  function wRand(arr){
+    let tot=arr.reduce((s,i)=>s+i.w,0), r=Math.random()*tot;
+    for(const i of arr){r-=i.w;if(r<=0)return i;}
+    return arr[arr.length-1];
+  }
+  function pickFood(prevId){
+    for(let k=0;k<6;k++){
+      const r=Math.random();
+      const f = r<CFG.suppChance ? wRand(POOL.supp) : r<CFG.suppChance+CFG.badChance ? wRand(POOL.bad) : wRand(POOL.good);
+      if(f.id!==prevId) return f;
+    }
+    return wRand(POOL.good);
+  }
+  function pushItem(x){
+    const last=S.queue[S.queue.length-1];
+    S.queue.push({food:pickFood(last&&last.food.id), x:x});
+  }
+  function initS(){
+    const s={running:false,over:false,countdown:CFG.countdown,time:CFG.roundTime,score:0,combo:0,maxCombo:0,
+      queue:[],fx:[],floats:[],stun:0,stunDur:0,pose:'idle',poseT:0,belt:0,beltTarget:0,shake:0,
+      stats:{eatOk:0,kickOk:0,eatBad:0,kickBad:0}};
+    return s;
+  }
+
+  function addFloat(t,c,big){ S.floats.push({t,c,age:0,dur:0.9,big:!!big,x:610+(Math.random()-.5)*50}); }
+  function setPose(p,t){ S.pose=p; S.poseT=t; }
+
+  function act(type){
+    if(!S||!S.running||S.countdown>0||S.stun>0) return;
+    const it=S.queue.shift(), f=it.food;
+    const isBad=f.cat==='m'||f.cat==='x';
+    let cls, effect;
+    if(type==='eat'){
+      S.fx.push({food:f,type:'eat',t:0,dur:0.16});
+      if(isBad){
+        const d=f.cat==='x'?CFG.stunSevere:CFG.stunMild;
+        S.stun=d; S.stunDur=d; S.combo=0; S.shake=0.25; S.stats.eatBad++;
+        setPose('sick',d);
+        cls='eat-log-bad'; effect=(f.cat==='x'?'☠️ 吃到劇毒，麻痺 1 秒':'⚠️ 吃錯，麻痺 0.5 秒');
+      }else{
+        const gain=f.sc+Math.min(S.combo,CFG.comboCap);
+        S.score+=gain; S.combo++; S.stats.eatOk++;
+        setPose('eat',0.3);
+        addFloat('+'+gain,f.cat==='s'?'#4E7AB0':'#5E8C4A');
+        cls=f.cat==='s'?'eat-log-sup':'eat-log-good'; effect='✅ 吃對 +'+gain;
+      }
+    }else{
+      S.fx.push({food:f,type:'kick',t:0,dur:0.55});
+      setPose('kick',0.22);
+      if(isBad){
+        const gain=f.sc+Math.min(S.combo,CFG.comboCap);
+        S.score+=gain; S.combo++; S.stats.kickOk++;
+        addFloat('踢得好 +'+gain,'#D68A3C');
+        cls='eat-log-good'; effect='✅ 踢掉 +'+gain;
+      }else{
+        S.combo=0; S.stats.kickBad++;
+        addFloat('可惜！這個能吃','#8A6238');
+        cls='eat-log-sup'; effect='💨 踢掉了能吃的';
+      }
+    }
+    if(S.combo>S.maxCombo) S.maxCombo=S.combo;
+    S.beltTarget+=1;
+    pushItem(CFG.slotX[CFG.slotX.length-1]+140);
+    elTip.textContent=f.n+'：'+f.tip;
+    elTip.className='game-tip '+(isBad?'bad':'good');
+    eatLog.unshift({n:f.n,cls,effect,tip:f.tip});
+    if(eatLog.length>40) eatLog.pop();
+    updateLog(); updateHUD();
+  }
+
+  function updateLog(){
+    const ul=$('eatLogList');
+    if(!eatLog.length){ul.innerHTML='<li class="eat-log-empty">還沒處理任何食物</li>';return;}
+    ul.innerHTML=eatLog.map(l=>'<li class="'+l.cls+'">'+l.n+'　'+l.effect+'<br><span style="font-size:12px;color:#7A4E2E;font-weight:400">'+l.tip+'</span></li>').join('');
+  }
+
+  function updateHUD(){
+    elTime.textContent='⏱ '+Math.max(0,S.time).toFixed(1);
+    elBar.style.width=Math.max(0,S.time/CFG.roundTime*100)+'%';
+    elBar.className='stamina-bar'+(S.time<=5?' low':'');
+    elScore.textContent='🏆 '+S.score;
+    elBest.textContent='👑 '+Math.max(best,S.score);
+    const st=S.stun>0||S.countdown>0||!S.running;
+    btnEat.classList.toggle('stunned',st); btnKick.classList.toggle('stunned',st);
+  }
+
+  function update(dt){
+    if(!S.running) return;
+    S.queue.forEach((it,i)=>{ const tx=CFG.slotX[Math.min(i,CFG.slotX.length-1)]; it.x+=(tx-it.x)*Math.min(1,dt*16); });
+    if(S.countdown>0){ S.countdown-=dt; updateHUD(); return; }
+    S.time-=dt;
+    if(S.stun>0) S.stun=Math.max(0,S.stun-dt);
+    if(S.shake>0) S.shake=Math.max(0,S.shake-dt);
+    if(S.poseT>0){
+      S.poseT-=dt;
+      if(S.pose==='eat'&&S.poseT<0.18) S.pose='chew';
+      if(S.poseT<=0) S.pose='idle';
+    }
+    S.belt+=(S.beltTarget-S.belt)*Math.min(1,dt*16);
+    for(let i=S.fx.length-1;i>=0;i--){ S.fx[i].t+=dt; if(S.fx[i].t>S.fx[i].dur) S.fx.splice(i,1); }
+    for(let i=S.floats.length-1;i>=0;i--){ S.floats[i].age+=dt; if(S.floats[i].age>S.floats[i].dur) S.floats.splice(i,1); }
+    if(S.time<=0){ S.time=0; S.running=false; S.over=true; showOver(); }
+    updateHUD();
+  }
+
+  // ---------- 繪製 ----------
+  function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function drawScene(){
+    ctx.fillStyle='#FFF3E0'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#FBE6CC';
+    for(let i=0;i<8;i++) for(let j=0;j<3;j++){ ctx.beginPath(); ctx.arc(50+i*100+(j%2)*50,120+j*80,7,0,Math.PI*2); ctx.fill(); }
+    // 門簾
+    ctx.fillStyle='#7A4E2E'; ctx.fillRect(0,0,W,14);
+    for(let i=0;i<5;i++){
+      const x=i*160+6;
+      ctx.fillStyle='#C05040'; rr(x,10,148,62,12); ctx.fill();
+      ctx.fillStyle='#FFF8F0'; ctx.beginPath(); ctx.arc(x+74,44,15,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#C05040'; ctx.beginPath(); ctx.arc(x+68,40,2.6,0,Math.PI*2); ctx.arc(x+80,40,2.6,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x+74,48,3.4,2.4,0,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  function drawBelt(){
+    const y=CFG.beltY;
+    ctx.fillStyle='#8A6238'; ctx.fillRect(0,y-62,W,14);            // 吧台後緣
+    ctx.fillStyle='#5C4A3A'; ctx.fillRect(0,y-48,W,96);             // 輸送帶
+    ctx.fillStyle='#6E5A48';
+    const off=((S?S.belt:0)*150)%75;
+    for(let x=-75;x<W+150;x+=75){ rr(x-off+8,y-42,59,84,8); ctx.fill(); }
+    ctx.fillStyle='#B07A4A'; ctx.fillRect(0,y+48,W,H-y-48);         // 吧台前板
+    ctx.fillStyle='#9C6A3E'; ctx.fillRect(0,y+48,W,8);
+    // 主角面前的取餐框
+    ctx.strokeStyle='rgba(255,216,138,.95)'; ctx.lineWidth=5; ctx.setLineDash([14,10]);
+    rr(400-84,y-56,168,112,22); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth=1;
+  }
+
+  function drawPlate(x,y,s){
+    ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x,y+30*s,62*s,15*s,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#FFF8F0'; ctx.strokeStyle='#7A4E2E'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.ellipse(x,y+24*s,62*s,17*s,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle='#E6C9A8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(x,y+23*s,44*s,10*s,0,0,Math.PI*2); ctx.stroke(); ctx.lineWidth=1;
+  }
+  function drawFood(f,x,y,size,rot,alpha){
+    const im=IMG[f.id]; if(!im||!im.naturalWidth) return;
+    ctx.save(); ctx.globalAlpha=alpha==null?1:alpha; ctx.translate(x,y); if(rot) ctx.rotate(rot);
+    ctx.drawImage(im,-size/2,-size/2,size,size); ctx.restore();
+  }
+
+  function drawQueue(){
+    for(let i=S.queue.length-1;i>=0;i--){
+      const it=S.queue[i];
+      const k=Math.max(0,Math.min(1,(it.x-400)/160)), s=1-0.3*k;
+      drawPlate(it.x,CFG.beltY,s);
+      drawFood(it.food,it.x,CFG.beltY-22*s,112*s,0,1);
+    }
+    const a=S.queue[0];
+    if(a&&Math.abs(a.x-400)<40){
+      ctx.font='bold 24px "Noto Sans TC",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const tw=ctx.measureText(a.food.n).width+36;
+      ctx.fillStyle='#FFF8F0'; ctx.strokeStyle='#7A4E2E'; ctx.lineWidth=3;
+      rr(400-tw/2,449,tw,38,19); ctx.fill(); ctx.stroke(); ctx.lineWidth=1;
+      ctx.fillStyle='#7A4E2E'; ctx.fillText(a.food.n,400,469);
+    }
+  }
+
+  function drawPig(){
+    const im=IMG['pig_'+S.pose]; if(!im||!im.naturalWidth) return;
+    let dx=0, dy=0;
+    if(S.stun>0) dx=Math.sin(performance.now()/28)*7;
+    else if(S.pose==='chew') dy=Math.sin(performance.now()/40)*3;
+    else if(S.pose==='idle') dy=Math.sin(performance.now()/420)*2.5;
+    // viewBox -60..300 x 0..230，縮放 1.25；身體中心 x=120 對到畫面 400
+    ctx.drawImage(im,400-(120+60)*1.25+dx,52+dy,360*1.25,230*1.25);
+  }
+
+  function drawFx(){
+    for(const e of S.fx){
+      const p=e.t/e.dur;
+      if(e.type==='eat'){
+        const x=400, y=(CFG.beltY-22)+(CFG.mouth.y-(CFG.beltY-22))*p;
+        drawFood(e.food,x,y,112*(1-0.75*p),0,1);
+      }else{
+        const x=400-620*p, y=(CFG.beltY-22)-520*p+560*p*p;
+        drawFood(e.food,x,y,112,-p*9,1-p*0.3);
+        if(p<0.35){
+          ctx.strokeStyle='#C05040'; ctx.lineWidth=6; ctx.lineCap='round';
+          for(let k=0;k<3;k++){ const a=-2.6+k*0.5; ctx.beginPath(); ctx.moveTo(360+Math.cos(a)*30,CFG.beltY-30+Math.sin(a)*30); ctx.lineTo(360+Math.cos(a)*58,CFG.beltY-30+Math.sin(a)*58); ctx.stroke(); }
+          ctx.lineWidth=1;
+        }
+      }
+    }
+  }
+
+  function drawStun(){
+    if(S.stun<=0) return;
+    ctx.fillStyle='rgba(120,160,90,.16)'; ctx.fillRect(0,0,W,H);
+    const w=200, cx=136, p=S.stun/S.stunDur;
+    ctx.fillStyle='#FFF8F0'; ctx.strokeStyle='#7A4E2E'; ctx.lineWidth=3;
+    rr(cx-w/2-12,150,w+24,84,16); ctx.fill(); ctx.stroke(); ctx.lineWidth=1;
+    ctx.font='bold 22px "Noto Sans TC",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#C05040'; ctx.fillText(S.stunDur>=CFG.stunSevere?'劇毒！肚子好痛':'吃錯了！肚子痛',cx,172);
+    ctx.font='bold 17px "Noto Sans TC",sans-serif'; ctx.fillStyle='#7A4E2E';
+    ctx.fillText('麻痺中 '+S.stun.toFixed(1)+' 秒・按鍵無效',cx,198);
+    ctx.fillStyle='#EBD9C4'; rr(cx-w/2,214,w,10,5); ctx.fill();
+    ctx.fillStyle='#C05040'; rr(cx-w/2,214,Math.max(10,w*p),10,5); ctx.fill();
+  }
+
+  function drawFloats(){
+    for(const f of S.floats){
+      const p=f.age/f.dur;
+      ctx.globalAlpha=1-p*p;
+      ctx.font='bold '+(f.big?30:34)+'px "Baloo 2","Noto Sans TC",sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.lineWidth=6; ctx.strokeStyle='#FFF8F0'; ctx.lineJoin='round';
+      const y=250-p*46;
+      ctx.strokeText(f.t,f.x,y); ctx.fillStyle=f.c; ctx.fillText(f.t,f.x,y);
+      ctx.globalAlpha=1; ctx.lineWidth=1;
+    }
+    if(S.combo>=3){
+      ctx.font='bold 26px "Baloo 2","Noto Sans TC",sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+      ctx.lineWidth=5; ctx.strokeStyle='#FFF8F0'; ctx.strokeText('連擊 ×'+S.combo,24,110);
+      ctx.fillStyle='#D68A3C'; ctx.fillText('連擊 ×'+S.combo,24,110); ctx.lineWidth=1;
+    }
+  }
+
+  function drawCountdown(){
+    if(!(S.countdown>0)) return;
+    ctx.fillStyle='rgba(255,244,232,.55)'; ctx.fillRect(0,0,W,H);
+    ctx.font='bold 72px "Baloo 2","Noto Sans TC",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineWidth=10; ctx.strokeStyle='#FFF8F0'; ctx.lineJoin='round';
+    const t=S.countdown>0.5?'預備…':'開始！';
+    ctx.strokeText(t,400,230); ctx.fillStyle='#C05040'; ctx.fillText(t,400,230); ctx.lineWidth=1;
+  }
+
+  function render(){
+    ctx.save();
+    if(S&&S.shake>0){ const k=S.shake*30; ctx.translate((Math.random()-.5)*k,(Math.random()-.5)*k); }
+    drawScene();
+    if(S){ drawPig(); drawBelt(); drawQueue(); drawFx(); drawStun(); drawFloats(); drawCountdown(); }
+    else{
+      const im=IMG.pig_idle; if(im&&im.naturalWidth) ctx.drawImage(im,400-180*1.25,52,450,287.5);
+      drawBelt();
+    }
+    ctx.restore();
+  }
+
+  function loop(ts){
+    if(!gameTabActive){ animId=null; return; }
+    const dt=Math.min(0.1,(ts-lt)/1000); lt=ts;
+    if(S&&S.running) update(dt);
+    render();
+    animId=requestAnimationFrame(loop);
+  }
+
+  let overAt=0;
+  function startGame(){
+    if(performance.now()-overAt<700) return; // 時間到瞬間仍在連按，避免誤觸重玩
+    S=initS(); S.running=true; eatLog=[];
+    CFG.slotX.forEach((x,i)=>pushItem(x+60*i+200));
+    $('gameStart').classList.add('hidden');
+    $('gameOver').classList.add('hidden');
+    $('gameHud').style.display='flex';
+    elTip.textContent='看清楚轉盤送來的食物：能吃就吃，不能吃就踢掉！'; elTip.className='game-tip';
+    updateHUD(); updateLog(); lt=performance.now();
+    if(!animId) animId=requestAnimationFrame(loop);
+  }
+
+  function showOver(){
+    overAt=performance.now();
+    const isNew=S.score>best;
+    if(isNew){ best=S.score; try{ localStorage.setItem(BEST_KEY,String(best)); }catch(e){} }
+    $('finalScore').textContent='🏆 '+S.score+' 分';
+    $('finalBest').textContent=isNew?'🎉 刷新最高分！':'👑 最高分 '+best+' 分';
+    const st=S.stats;
+    $('finalStats').textContent='吃對 '+st.eatOk+'・踢對 '+st.kickOk+'・吃錯 '+st.eatBad+'・踢錯 '+st.kickBad+'・最高連擊 '+S.maxCombo;
+    $('gameOver').classList.remove('hidden');
+    $('gameHud').style.display='none';
+    updateHUD();
+  }
+
+  // ---------- 輸入：左＝吃、右＝踢 ----------
+  document.addEventListener('keydown',e=>{
+    if(!gameTabActive||!S||!S.running) return;
+    const eat=e.code==='ArrowLeft'||e.code==='KeyA', kick=e.code==='ArrowRight'||e.code==='KeyD';
+    if(!eat&&!kick) return;
+    e.preventDefault();
+    if(e.repeat) return;
+    act(eat?'eat':'kick');
+  });
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointerdown',e=>{
+    if(!S||!S.running) return;
+    e.preventDefault();
+    if(e.pointerType==='mouse'){
+      if(e.button===0) act('eat'); else if(e.button===2) act('kick');
+    }else{
+      const r=canvas.getBoundingClientRect();
+      act(e.clientX-r.left<r.width/2?'eat':'kick');
+    }
+  });
+  function bindBtn(el,type){
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); act(type); el.classList.add('pressed'); setTimeout(()=>el.classList.remove('pressed'),90); });
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  bindBtn(btnEat,'eat'); bindBtn(btnKick,'kick');
+
+  $('btnStart').addEventListener('click',startGame);
+  $('btnRestart').addEventListener('click',startGame);
+  elBest.textContent='👑 '+best;
+
+  function checkGameTab(){
+    const wasActive=gameTabActive;
+    gameTabActive=$('tab-game').classList.contains('active');
+    if(gameTabActive&&!wasActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); }
+  }
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(checkGameTab,10)));
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&gameTabActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); }
+  });
+  checkGameTab();
+
+  // 供本機自動驗證用
+  window.__gpGame={act,get state(){return S;},cfg:CFG,start:startGame};
+})();
