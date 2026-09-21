@@ -208,6 +208,10 @@
   .game-mute-btn { position: absolute; right: 8px; bottom: 8px; z-index: 4; width: 44px; height: 44px; border-radius: 50%;
                    border: 2px solid #7A4E2E; background: rgba(255,248,240,.92); font-size: 20px; line-height: 1; cursor: pointer;
                    touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .game-mode-row { display: flex; gap: 12px; justify-content: center; }
+  .game-start-btn.adv { background: linear-gradient(120deg, #E8735A, #C05040); color: #FFF; box-shadow: 0 8px 20px rgba(192,80,64,.4); }
+  .game-mode-note { font-size: 12.5px; color: #8A6238; margin-top: 8px; }
+  .adv-tag { font-style: normal; font-size: 11px; font-weight: 700; color: #FFF; background: #C05040; border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
   .game-stage { position: relative; max-width: 800px; margin: 0 auto; }
   .game-help-btn { display: block; width: 100%; max-width: 800px; margin: 14px auto 0; min-height: 52px; cursor: pointer;
                    border: 2px dashed #D9B48C; border-radius: 16px; background: #FFF; color: #7A4E2E;
@@ -702,7 +706,11 @@
             😋 <b>左鍵＝吃</b>能吃的　🦶 <b>右鍵＝踢掉</b>不能吃的<br>
             ⚠️ 吃錯會肚子痛麻痺 <b>0.5～1 秒</b>，期間按鍵無效
           </div>
-          <button class="game-start-btn" id="btnStart">開始遊戲</button>
+          <div class="game-mode-row">
+            <button class="game-start-btn" id="btnStart">普通</button>
+            <button class="game-start-btn adv" id="btnStartAdv">🔥 進階</button>
+          </div>
+          <div class="game-mode-note">進階多 11 種容易搞混的食物，最高分分開計</div>
           <button class="game-help-link" type="button" data-help>📖 先看遊戲說明・哪些能吃？</button>
         </div>
         <div class="game-overlay hidden" id="gameOver">
@@ -711,6 +719,7 @@
           <div class="final-best" id="finalBest"></div>
           <div class="final-stats" id="finalStats"></div>
           <button class="game-start-btn" id="btnRestart">再玩一次</button>
+          <button class="game-help-link" id="btnChangeMode" type="button">↩︎ 換難度</button>
         </div>
       </div>
       <button class="game-help-btn" type="button" data-help>📖 遊戲說明・哪些能吃、哪些不能吃？</button>
@@ -796,14 +805,15 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       <li><b>吃</b>（鍵盤 ←、滑鼠左鍵）：能吃 +10、保健品 +20</li>
       <li><b>踢掉</b>（鍵盤 →、滑鼠右鍵）：踢走不能吃的 +5</li>
     </ol>
-    <p class="help-note">🔊 音樂只在按下「開始遊戲」後播放，畫面右下角的喇叭可以靜音。iPhone 若沒聲音，請確認側邊靜音開關沒有打開。</p>
+    <p class="help-note">🔊 音樂只在選好難度、遊戲開始後播放，畫面右下角的喇叭可以靜音。iPhone 若沒聲音，請確認側邊靜音開關沒有打開。</p>
     <p class="help-note">連續判斷正確有連擊加分（每次最多 +10）。踢掉能吃的不扣分，但連擊歸零。麻痺期間兩顆按鈕變灰、按了沒反應。</p>
     <h3>哪些能吃、哪些不能吃</h3>
+    <p class="help-note" style="margin:0 0 12px">標了 <i class="adv-tag">進階</i> 的食物只會在「🔥 進階」難度出現。</p>
     <div id="helpFoods"></div>
     <button class="game-start-btn" id="helpOk" type="button">知道了</button>
   </div>
 </div>
-<script src="game.js?v=20260921d"></script>
+<script src="game.js?v=20260922a"></script>
 <script src="https://feedback-relay.2vkhym52rn.workers.dev/widget.js" data-site="guinea-pig" defer></script>
 <script>
 // 橫幅動畫保險：若 CSS 動畫沒跑（部分手機/省電模式），改用 JS 推進

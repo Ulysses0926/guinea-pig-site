@@ -8,7 +8,7 @@
   const CFG = {
     roundTime: 60, countdown: 1.5,
     stunMild: 0.5, stunSevere: 1.0,
-    badChance: 0.36, suppChance: 0.08, comboCap: 10,
+    badChance: 0.36, badChanceAdv: 0.44, suppChance: 0.08, comboCap: 10,
     slotX: [400, 560, 700, 830], beltY: 385, mouth: {x:400, y:247}
   };
   const BEST_KEY = 'gp_sushi_best_60';
@@ -98,6 +98,63 @@
       '<path d="M22 40 C12 36 14 16 32 18 C40 10 60 10 68 18 C86 16 88 36 78 40 L78 84 Q78 88 74 88 L26 88 Q22 88 22 84Z" fill="#D9974E" '+SK+'/>'+
       '<path d="M22 40 C12 36 14 16 32 18 C40 10 60 10 68 18 C86 16 88 36 78 40 L78 84 Q78 88 74 88 L26 88 Q22 88 22 84Z" fill="#FBE6B8" transform="translate(50 50) scale(.8) translate(-50 -50)"/>'+
       '<circle cx="42" cy="46" r="2.5" fill="#EBCB8E"/><circle cx="58" cy="58" r="3" fill="#EBCB8E"/><circle cx="44" cy="68" r="2.5" fill="#EBCB8E"/><circle cx="60" cy="40" r="2" fill="#EBCB8E"/>'
+    ,tomato:
+      '<ellipse cx="50" cy="58" rx="35" ry="31" fill="#E0452F" '+SK+'/>'+
+      '<path d="M50 32 L36 26 L43 36 L30 40 L45 42 L50 52 L55 42 L70 40 L57 36 L64 26Z" fill="#5E9C4A" '+SK3+'/>'+
+      '<path d="M50 32 C50 24 52 20 56 16" fill="none" '+SK+'/>'+
+      '<ellipse cx="29" cy="58" rx="5" ry="10" transform="rotate(12 29 58)" fill="#FFF" opacity=".5"/>',
+    cilantro:
+      '<path d="M50 94 C50 74 48 60 50 44 M50 78 C42 68 34 62 26 56 M50 72 C58 64 66 58 74 52" fill="none" stroke="#7A4E2E" stroke-width="7" stroke-linecap="round"/>'+
+      '<path d="M50 94 C50 74 48 60 50 44 M50 78 C42 68 34 62 26 56 M50 72 C58 64 66 58 74 52" fill="none" stroke="#8CC26A" stroke-width="3" stroke-linecap="round"/>'+
+      [[50,30],[24,44],[76,40]].map(c=>
+        [[-10,4],[10,4],[0,-9]].map(d=>'<circle cx="'+(c[0]+d[0])+'" cy="'+(c[1]+d[1])+'" r="10.5" fill="#5FA64A" '+SK3+'/>').join('')+
+        '<circle cx="'+c[0]+'" cy="'+(c[1]+1)+'" r="8" fill="#5FA64A"/>'+
+        '<path d="M'+c[0]+' '+(c[1]+10)+' V'+(c[1]-6)+'" stroke="#8CC26A" stroke-width="2" stroke-linecap="round"/>').join(''),
+    kiwi:
+      '<ellipse cx="50" cy="54" rx="37" ry="33" fill="#8A6238" '+SK+'/>'+
+      '<ellipse cx="50" cy="54" rx="31" ry="27" fill="#A7CF5A"/>'+
+      '<ellipse cx="50" cy="54" rx="11" ry="9" fill="#F2F7E0"/>'+
+      Array.from({length:12},(_,i)=>{const a=i*Math.PI/6, x=(50+Math.cos(a)*19).toFixed(1), y=(54+Math.sin(a)*16).toFixed(1); return '<ellipse cx="'+x+'" cy="'+y+'" rx="1.7" ry="3" transform="rotate('+(i*30+90)+' '+x+' '+y+')" fill="#2B1D12"/>';}).join(''),
+    dandelion:
+      '<path d="M30 94 L26 80 L12 78 L24 68 L10 60 L25 54 L14 42 L29 40 L24 26 L34 30 L36 8 L44 30 L52 28 L46 42 L58 46 L46 56 L58 64 L44 70 L52 82 L38 80Z" fill="#6FA04E" '+SK3+'/>'+
+      '<path d="M32 90 L36 16" stroke="#C9E3A8" stroke-width="3" stroke-linecap="round"/>'+
+      '<path d="M72 94 C72 80 74 66 78 54" fill="none" stroke="#7A4E2E" stroke-width="7" stroke-linecap="round"/><path d="M72 94 C72 80 74 66 78 54" fill="none" stroke="#9CC76A" stroke-width="3" stroke-linecap="round"/>'+
+      '<circle cx="78" cy="44" r="15" fill="#F7C948" '+SK3+'/>'+
+      Array.from({length:10},(_,i)=>{const a=i*Math.PI/5; return '<path d="M78 44 L'+(78+Math.cos(a)*12).toFixed(1)+' '+(44+Math.sin(a)*12).toFixed(1)+'" stroke="#D99A1F" stroke-width="2" stroke-linecap="round"/>';}).join('')+
+      '<circle cx="78" cy="44" r="4" fill="#D99A1F"/>',
+    blueberry:
+      '<path d="M44 30 C50 16 64 14 74 18 C70 30 58 36 44 30Z" fill="#6FA04E" '+SK3+'/>'+
+      [[34,62,19],[66,60,19],[50,40,17]].map(c=>'<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+c[2]+'" fill="#4E63A8" '+SK+'/>'+
+        '<path d="M'+(c[0]-5)+' '+(c[1]-3)+' l5 -4 l5 4 l-2 6 h-6Z" fill="#2F3F78"/>'+
+        '<ellipse cx="'+(c[0]-8)+'" cy="'+(c[1]-6)+'" rx="3" ry="5" transform="rotate(30 '+(c[0]-8)+' '+(c[1]-6)+')" fill="#FFF" opacity=".35"/>').join(''),
+    iceberg:
+      '<path d="M50 14 C62 10 74 18 78 26 C90 32 92 48 86 58 C90 72 78 88 64 88 C56 94 42 94 36 88 C20 88 10 72 14 58 C8 46 12 30 24 26 C28 16 40 10 50 14Z" fill="#CFE8A8" '+SK+'/>'+
+      '<path d="M50 20 C40 34 38 56 46 84 M50 20 C62 32 66 56 58 84 M30 32 C24 46 24 64 32 78 M70 32 C78 46 78 64 70 78 M50 20 C50 40 52 60 52 86" fill="none" stroke="#A9CC7A" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<path d="M22 40 C18 44 20 50 16 54 M80 40 C84 46 80 52 84 58" fill="none" stroke="#F2F7E0" stroke-width="3" stroke-linecap="round"/>',
+    chili:
+      '<path d="M30 26 C44 22 60 34 70 52 C78 66 86 80 92 92 C74 88 56 78 44 64 C34 52 26 40 24 32 C24 28 26 26 30 26Z" fill="#D9382A" '+SK+'/>'+
+      '<path d="M22 34 C16 28 18 18 28 20 C34 20 36 26 32 30Z" fill="#5E9C4A" '+SK3+'/>'+
+      '<path d="M22 22 C18 16 14 12 8 10" fill="none" '+SK+'/>'+
+      '<path d="M40 38 C50 46 58 58 64 68" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity=".45"/>',
+    seeds:
+      [[34,40,-25],[64,44,20],[48,70,5]].map(c=>'<g transform="rotate('+c[2]+' '+c[0]+' '+c[1]+')">'+
+        '<path d="M'+c[0]+' '+(c[1]-24)+' C'+(c[0]+14)+' '+(c[1]-8)+' '+(c[0]+12)+' '+(c[1]+16)+' '+c[0]+' '+(c[1]+20)+' C'+(c[0]-12)+' '+(c[1]+16)+' '+(c[0]-14)+' '+(c[1]-8)+' '+c[0]+' '+(c[1]-24)+'Z" fill="#3A332C" '+SK3+'/>'+
+        '<path d="M'+(c[0]-4)+' '+(c[1]-12)+' C'+(c[0]-6)+' '+c[1]+' '+(c[0]-5)+' '+(c[1]+10)+' '+(c[0]-3)+' '+(c[1]+15)+' M'+(c[0]+4)+' '+(c[1]-12)+' C'+(c[0]+6)+' '+c[1]+' '+(c[0]+5)+' '+(c[1]+10)+' '+(c[0]+3)+' '+(c[1]+15)+'" fill="none" stroke="#E8E2D6" stroke-width="2.5" stroke-linecap="round"/></g>').join(''),
+    cheese:
+      '<path d="M10 62 L70 24 L92 46 L92 80 L10 80Z" fill="#F7C948" '+SK+'/>'+
+      '<path d="M10 62 L70 24 L92 46Z" fill="#FBE08A" '+SK3+'/>'+
+      '<circle cx="34" cy="70" r="6" fill="#D99A1F"/><circle cx="62" cy="66" r="4.5" fill="#D99A1F"/><circle cx="78" cy="72" r="5" fill="#D99A1F"/><ellipse cx="62" cy="42" rx="6" ry="3.5" fill="#E8B93A"/>',
+    garlic:
+      '<path d="M50 8 C46 18 50 24 44 30 C26 38 14 54 18 72 C20 84 32 92 50 92 C68 92 80 84 82 72 C86 54 74 38 56 30 C52 24 56 18 50 8Z" fill="#F5EFE2" '+SK+'/>'+
+      '<path d="M44 32 C34 48 32 70 40 90 M56 32 C66 48 68 70 60 90 M50 30 V91" fill="none" stroke="#C9B8D0" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<path d="M24 60 C22 70 26 80 32 86" fill="none" stroke="#D9C7E0" stroke-width="4" stroke-linecap="round"/>'+
+      '<path d="M42 92 l-3 5 M50 93 v5 M58 92 l3 5" stroke="#7A4E2E" stroke-width="2.5" stroke-linecap="round"/>',
+    scallion:
+      [[-16,'#5E9C4A'],[0,'#6FB055'],[16,'#5E9C4A']].map(d=>'<g transform="rotate('+(d[0]*0.9)+' 50 86)">'+
+        '<path d="M44 86 L45 40 L47 8 L53 8 L55 40 L56 86 C56 94 44 94 44 86Z" fill="'+d[1]+'" '+SK3+'/>'+
+        '<path d="M44 86 L44.6 60 H55.4 L56 86 C56 94 44 94 44 86Z" fill="#F5F3E6" '+SK3+'/>'+
+        '<path d="M47 94 v4 M50 95 v4 M53 94 v4" stroke="#7A4E2E" stroke-width="2" stroke-linecap="round"/></g>').join('')+
+      '<rect x="32" y="52" width="36" height="9" rx="4" fill="#C05040" '+SK3+'/>'
   };
 
   // cat: g 可吃 / s 保健品 / m 輕度錯誤（麻痺 0.5s）/ x 嚴重錯誤（麻痺 1s）
@@ -117,12 +174,28 @@
     {id:'potato',n:'馬鈴薯',cat:'m',sc:5,w:8,tip:'含龍葵鹼，生食有毒'},
     {id:'avocado',n:'酪梨',cat:'m',sc:5,w:7,tip:'含 persin，天竺鼠不能代謝'},
     {id:'candy',n:'糖果',cat:'m',sc:5,w:9,tip:'糖鹽添加物通通不行'},
-    {id:'bread',n:'麵包',cat:'m',sc:5,w:9,tip:'穀物難消化，容易脹氣'}
+    {id:'bread',n:'麵包',cat:'m',sc:5,w:9,tip:'穀物難消化，容易脹氣'},
+    // 進階難度：容易和能吃的搞混
+    {id:'tomato',n:'番茄',cat:'g',sc:10,w:10,adv:true,tip:'果肉可少量給；綠色蒂頭和莖葉有毒要去掉'},
+    {id:'cilantro',n:'香菜',cat:'g',sc:10,w:10,adv:true,tip:'富含維C，多數天竺鼠很愛'},
+    {id:'kiwi',n:'奇異果',cat:'g',sc:10,w:8,adv:true,tip:'維C高但偏酸偏甜，偶爾一小片'},
+    {id:'dandelion',n:'蒲公英葉',cat:'g',sc:10,w:9,adv:true,tip:'可以吃！但要確定沒噴農藥，鈣偏高別天天給'},
+    {id:'blueberry',n:'藍莓',cat:'g',sc:10,w:8,adv:true,tip:'糖分高，一次一兩顆當獎勵'},
+    {id:'iceberg',n:'冰山生菜',cat:'m',sc:5,w:11,adv:true,tip:'幾乎沒營養、水分太多，容易拉肚子'},
+    {id:'chili',n:'辣椒',cat:'m',sc:5,w:10,adv:true,tip:'辣椒素會刺激腸胃，和甜椒不一樣！'},
+    {id:'seeds',n:'葵瓜子',cat:'m',sc:5,w:9,adv:true,tip:'那是倉鼠零食！太油又容易噎到'},
+    {id:'cheese',n:'起司',cat:'m',sc:5,w:8,adv:true,tip:'天竺鼠不能消化乳製品'},
+    {id:'garlic',n:'大蒜',cat:'x',sc:5,w:9,adv:true,tip:'和洋蔥同屬蔥科，會破壞紅血球！'},
+    {id:'scallion',n:'青蔥',cat:'x',sc:5,w:9,adv:true,tip:'蔥、韭菜、蒜苗都是蔥科，通通有毒'}
   ];
-  const POOL = {
-    good: FOODS.filter(f=>f.cat==='g'), supp: FOODS.filter(f=>f.cat==='s'),
-    bad: FOODS.filter(f=>f.cat==='m'||f.cat==='x')
-  };
+  // 難度：normal＝原本 16 種；adv＝再加 11 種容易搞混的，壞食物比例較高
+  let mode='normal', POOL=null;
+  function setMode(m){
+    mode=m==='adv'?'adv':'normal';
+    const list=FOODS.filter(f=>mode==='adv'||!f.adv);
+    POOL={ good:list.filter(f=>f.cat==='g'), supp:list.filter(f=>f.cat==='s'), bad:list.filter(f=>f.cat==='m'||f.cat==='x') };
+  }
+  setMode('normal');
 
   // ---------- 美工：主角（viewBox 300x230） ----------
   function pigSVG(pose){
@@ -182,7 +255,9 @@
   // ---------- 狀態 ----------
   let paused=false;
   let S=null, animId=null, lt=0, gameTabActive=false, eatLog=[], best=0;
-  try{ best=parseInt(localStorage.getItem(BEST_KEY),10)||0; }catch(e){}
+  const bestKey=()=>BEST_KEY+(mode==='adv'?'_adv':'');
+  function loadBest(){ best=0; try{ best=parseInt(localStorage.getItem(bestKey()),10)||0; }catch(e){} }
+  loadBest();
 
   const $=id=>document.getElementById(id);
   const elTime=$('gameTime'), elBar=$('gameTimeBar'), elScore=$('gameScore'), elBest=$('gameBest'),
@@ -196,7 +271,8 @@
   function pickFood(prevId){
     for(let k=0;k<6;k++){
       const r=Math.random();
-      const f = r<CFG.suppChance ? wRand(POOL.supp) : r<CFG.suppChance+CFG.badChance ? wRand(POOL.bad) : wRand(POOL.good);
+      const bc = mode==='adv' ? CFG.badChanceAdv : CFG.badChance;
+      const f = r<CFG.suppChance ? wRand(POOL.supp) : r<CFG.suppChance+bc ? wRand(POOL.bad) : wRand(POOL.good);
       if(f.id!==prevId) return f;
     }
     return wRand(POOL.good);
@@ -539,8 +615,9 @@
   }
 
   let overAt=0;
-  function startGame(){
+  function startGame(m){
     if(performance.now()-overAt<700) return; // 時間到瞬間仍在連按，避免誤觸重玩
+    if(m==='normal'||m==='adv'){ setMode(m); loadBest(); }
     Snd.unlock(); Snd.tick(false);
     S=initS(); S.running=true; eatLog=[];
     CFG.slotX.forEach((x,i)=>pushItem(x+60*i+200));
@@ -556,8 +633,8 @@
     Snd.stopMusic(); Snd.finish();
     overAt=performance.now();
     const isNew=S.score>best;
-    if(isNew){ best=S.score; try{ localStorage.setItem(BEST_KEY,String(best)); }catch(e){} }
-    $('finalScore').textContent='🏆 '+S.score+' 分';
+    if(isNew){ best=S.score; try{ localStorage.setItem(bestKey(),String(best)); }catch(e){} }
+    $('finalScore').textContent=(mode==='adv'?'🔥 進階　':'')+'🏆 '+S.score+' 分';
     $('finalBest').textContent=isNew?'🎉 刷新最高分！':'👑 最高分 '+best+' 分';
     const st=S.stats;
     $('finalStats').textContent='吃對 '+st.eatOk+'・踢對 '+st.kickOk+'・吃錯 '+st.eatBad+'・踢錯 '+st.kickBad+'・最高連擊 '+S.maxCombo;
@@ -592,8 +669,13 @@
   }
   bindBtn(btnEat,'eat'); bindBtn(btnKick,'kick');
 
-  $('btnStart').addEventListener('click',startGame);
-  $('btnRestart').addEventListener('click',startGame);
+  $('btnStart').addEventListener('click',()=>startGame('normal'));
+  $('btnStartAdv').addEventListener('click',()=>startGame('adv'));
+  $('btnRestart').addEventListener('click',()=>startGame());
+  $('btnChangeMode').addEventListener('click',()=>{
+    if(performance.now()-overAt<700) return;
+    $('gameOver').classList.add('hidden'); $('gameStart').classList.remove('hidden');
+  });
   elBest.textContent='👑 '+best;
 
   function checkGameTab(){
@@ -619,7 +701,7 @@
       {cls:'severe',t:'☠️ 劇毒：吃到麻痺 1 秒（踢掉 +5）',f:FOODS.filter(f=>f.cat==='x')}
     ];
     $('helpFoods').innerHTML=groups.map(gr=>'<div class="food-group '+gr.cls+'"><div class="food-group-title">'+gr.t+'</div>'+
-      gr.f.map(f=>'<div class="food-row"><img src="'+IMG[f.id].src+'" alt=""><div><b>'+f.n+'</b><span>'+f.tip+'</span></div></div>').join('')+'</div>').join('');
+      gr.f.map(f=>'<div class="food-row"><img src="'+IMG[f.id].src+'" alt=""><div><b>'+f.n+(f.adv?' <i class="adv-tag">進階</i>':'')+'</b><span>'+f.tip+'</span></div></div>').join('')+'</div>').join('');
   }
   function openHelp(){
     if(!$('helpFoods').firstChild) buildHelpFoods();
@@ -642,5 +724,5 @@
   paintMute();
 
   // 供本機自動驗證用
-  window.__gpGame={snd:Snd,act,get state(){return S;},cfg:CFG,start:startGame};
+  window.__gpGame={foods:FOODS,img:IMG,get mode(){return mode;},get pool(){return POOL;},snd:Snd,act,get state(){return S;},cfg:CFG,start:startGame};
 })();
