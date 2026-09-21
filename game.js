@@ -180,6 +180,7 @@
   ['idle','eat','chew','sick','kick'].forEach(p=>loadSVG('pig_'+p,pigSVG(p)));
 
   // ---------- 狀態 ----------
+  let paused=false;
   let S=null, animId=null, lt=0, gameTabActive=false, eatLog=[], best=0;
   try{ best=parseInt(localStorage.getItem(BEST_KEY),10)||0; }catch(e){}
 
@@ -215,7 +216,7 @@
   function setPose(p,t){ S.pose=p; S.poseT=t; }
 
   function act(type){
-    if(!S||!S.running||S.countdown>0||S.stun>0) return;
+    if(!S||!S.running||paused||S.countdown>0||S.stun>0) return;
     const it=S.queue.shift(), f=it.food;
     const isBad=f.cat==='m'||f.cat==='x';
     let cls, effect;
@@ -438,7 +439,7 @@
   function loop(ts){
     if(!gameTabActive){ animId=null; return; }
     const dt=Math.min(0.1,(ts-lt)/1000); lt=ts;
-    if(S&&S.running) update(dt);
+    if(S&&S.running&&!paused) update(dt);
     render();
     animId=requestAnimationFrame(loop);
   }
@@ -509,6 +510,33 @@
     if(!document.hidden&&gameTabActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); }
   });
   checkGameTab();
+
+  // ---------- 說明頁：開啟時暫停 ----------
+  const helpModal=$('helpModal');
+  function buildHelpFoods(){
+    const groups=[
+      {cls:'',t:'✅ 可以吃（吃 +10）',f:FOODS.filter(f=>f.cat==='g')},
+      {cls:'supp',t:'💊 保健品（吃 +20）',f:FOODS.filter(f=>f.cat==='s')},
+      {cls:'mild',t:'⚠️ 不能吃：吃到麻痺 0.5 秒（踢掉 +5）',f:FOODS.filter(f=>f.cat==='m')},
+      {cls:'severe',t:'☠️ 劇毒：吃到麻痺 1 秒（踢掉 +5）',f:FOODS.filter(f=>f.cat==='x')}
+    ];
+    $('helpFoods').innerHTML=groups.map(gr=>'<div class="food-group '+gr.cls+'"><div class="food-group-title">'+gr.t+'</div>'+
+      gr.f.map(f=>'<div class="food-row"><img src="'+IMG[f.id].src+'" alt=""><div><b>'+f.n+'</b><span>'+f.tip+'</span></div></div>').join('')+'</div>').join('');
+  }
+  function openHelp(){
+    if(!$('helpFoods').firstChild) buildHelpFoods();
+    paused=true; helpModal.classList.remove('hidden'); helpModal.scrollTop=0;
+    document.body.style.overflow='hidden';
+  }
+  function closeHelp(){
+    helpModal.classList.add('hidden'); document.body.style.overflow='';
+    paused=false; lt=performance.now();
+  }
+  document.querySelectorAll('[data-help]').forEach(b=>b.addEventListener('click',openHelp));
+  $('helpClose').addEventListener('click',closeHelp);
+  $('helpOk').addEventListener('click',closeHelp);
+  helpModal.addEventListener('click',e=>{ if(e.target===helpModal) closeHelp(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!helpModal.classList.contains('hidden')) closeHelp(); });
 
   // 供本機自動驗證用
   window.__gpGame={act,get state(){return S;},cfg:CFG,start:startGame};
