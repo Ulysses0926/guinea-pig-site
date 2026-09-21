@@ -205,6 +205,9 @@
   /* Action buttons + Eat log */
   .game-controls-row { display: flex; gap: 12px; margin-top: 12px; max-width: 800px;
                        margin-left: auto; margin-right: auto; align-items: flex-start; }
+  .game-mute-btn { position: absolute; right: 8px; bottom: 8px; z-index: 4; width: 44px; height: 44px; border-radius: 50%;
+                   border: 2px solid #7A4E2E; background: rgba(255,248,240,.92); font-size: 20px; line-height: 1; cursor: pointer;
+                   touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .game-stage { position: relative; max-width: 800px; margin: 0 auto; }
   .game-help-btn { display: block; width: 100%; max-width: 800px; margin: 14px auto 0; min-height: 52px; cursor: pointer;
                    border: 2px dashed #D9B48C; border-radius: 16px; background: #FFF; color: #7A4E2E;
@@ -686,6 +689,7 @@
             <div class="score-display" id="gameScore">🏆 0</div>
             <div id="gameBest">👑 0</div>
           </div>
+          <button class="game-mute-btn" id="btnMute" type="button" aria-label="靜音">🔊</button>
         </div>
         <div class="game-btn-row">
           <button class="game-act-btn eat stunned" id="btnEat" type="button"><span>😋 吃</span><small>← / 滑鼠左鍵</small></button>
@@ -792,13 +796,14 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       <li><b>吃</b>（鍵盤 ←、滑鼠左鍵）：能吃 +10、保健品 +20</li>
       <li><b>踢掉</b>（鍵盤 →、滑鼠右鍵）：踢走不能吃的 +5</li>
     </ol>
+    <p class="help-note">🔊 音樂只在按下「開始遊戲」後播放，畫面右下角的喇叭可以靜音。iPhone 若沒聲音，請確認側邊靜音開關沒有打開。</p>
     <p class="help-note">連續判斷正確有連擊加分（每次最多 +10）。踢掉能吃的不扣分，但連擊歸零。麻痺期間兩顆按鈕變灰、按了沒反應。</p>
     <h3>哪些能吃、哪些不能吃</h3>
     <div id="helpFoods"></div>
     <button class="game-start-btn" id="helpOk" type="button">知道了</button>
   </div>
 </div>
-<script src="game.js?v=20260921c"></script>
+<script src="game.js?v=20260921d"></script>
 <script src="https://feedback-relay.2vkhym52rn.workers.dev/widget.js" data-site="guinea-pig" defer></script>
 <script>
 // 橫幅動畫保險：若 CSS 動畫沒跑（部分手機/省電模式），改用 JS 推進

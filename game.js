@@ -212,6 +212,94 @@
     return s;
   }
 
+  // ---------- 音樂與音效（WebAudio 即時合成，柔和音色；只在開始遊戲後發聲） ----------
+  const MUTE_KEY='gp_sushi_mute';
+  const Snd=(function(){
+    let ac=null, master=null, music=null, sfx=null, noiseBuf=null;
+    let timer=null, nextT=0, step=0, bpm=108, muted=false;
+    try{ muted=localStorage.getItem(MUTE_KEY)==='1'; }catch(e){}
+    const hz=m=>440*Math.pow(2,(m-69)/12);
+    // 8 小節循環，8 分音符一格；0＝休止
+    const MEL=[[76,0,79,76,84,0,79,0],[81,0,84,81,76,0,72,0],[77,0,81,77,84,0,81,0],[79,0,83,79,86,83,79,0],
+               [76,79,84,0,88,0,84,79],[81,84,88,0,84,0,81,0],[77,81,86,0,81,0,77,74],[79,0,83,0,86,83,79,0]];
+    const BASS=[48,45,41,43,48,45,50,43];
+    const CHORD=[[60,64,67],[57,60,64],[57,60,65],[59,62,67],[60,64,67],[57,60,64],[57,62,65],[59,62,67]];
+
+    function ensure(){
+      if(ac) return true;
+      const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      ac=new AC();
+      const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5200; lp.Q.value=0.3;
+      master=ac.createGain(); master.gain.value=muted?0:0.9;
+      master.connect(lp); lp.connect(ac.destination);
+      music=ac.createGain(); music.gain.value=0.55; music.connect(master);
+      sfx=ac.createGain(); sfx.gain.value=0.8; sfx.connect(master);
+      noiseBuf=ac.createBuffer(1,ac.sampleRate*0.3,ac.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+      return true;
+    }
+    function tone(dest,type,f,t,peak,decay,attack){
+      const o=ac.createOscillator(), a=ac.createGain();
+      o.type=type; o.frequency.setValueAtTime(f,t);
+      a.gain.setValueAtTime(0.0001,t); a.gain.linearRampToValueAtTime(peak,t+(attack||0.006));
+      a.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+      o.connect(a); a.connect(dest); o.start(t); o.stop(t+decay+0.05);
+      return o;
+    }
+    // 拇指琴：正弦基音＋很短的高泛音敲擊感
+    function kalimba(dest,m,t,vol){ const f=hz(m); tone(dest,'sine',f,t,0.30*vol,0.75); tone(dest,'sine',f*3,t,0.06*vol,0.12); tone(dest,'sine',f*5.4,t,0.025*vol,0.05); }
+    function bass(m,t){ const f=hz(m); tone(music,'sine',f,t,0.34,0.42,0.012); tone(music,'triangle',f*2,t,0.07,0.2,0.012); }
+    function comp(ch,t){ ch.forEach(m=>tone(music,'triangle',hz(m),t,0.035,0.22,0.01)); }
+    function noise(dest,t,peak,decay,type,freq){
+      const s=ac.createBufferSource(); s.buffer=noiseBuf;
+      const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq;
+      const a=ac.createGain(); a.gain.setValueAtTime(peak,t); a.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+      s.connect(f); f.connect(a); a.connect(dest); s.start(t); s.stop(t+decay+0.02);
+    }
+    function thump(dest,t,peak){ const o=tone(dest,'sine',130,t,peak,0.16,0.004); o.frequency.exponentialRampToValueAtTime(48,t+0.14); }
+
+    function schedule(){
+      if(!ac) return;
+      while(nextT<ac.currentTime+0.14){
+        const bar=Math.floor(step/8)%8, s=step%8, t=nextT;
+        const n=MEL[bar][s]; if(n) kalimba(music,n,t,1);
+        if(s===0||s===4) bass(BASS[bar],t); else if(s===6) bass(BASS[bar]+7,t);
+        if(s===2||s===6) comp(CHORD[bar],t);
+        noise(music,t,(s%2?0.05:0.028),0.045,'highpass',6000);         // 沙鈴
+        if(s===2||s===6) tone(music,'sine',820,t,0.07,0.06,0.002);      // 木魚
+        if(s===0||s===4) thump(music,t,0.22);
+        nextT+=60/bpm/2; step++;
+      }
+    }
+    return {
+      unlock(){ if(!ensure()) return; if(ac.state==='suspended') ac.resume(); },
+      startMusic(){
+        if(!ensure()) return; this.stopMusic(true);
+        bpm=108; step=0; nextT=ac.currentTime+0.06;
+        music.gain.cancelScheduledValues(ac.currentTime); music.gain.setValueAtTime(0.55,ac.currentTime);
+        timer=setInterval(schedule,25); schedule();
+      },
+      stopMusic(silent){
+        if(timer){ clearInterval(timer); timer=null; }
+        if(ac&&!silent){ const t=ac.currentTime; music.gain.cancelScheduledValues(t); music.gain.setValueAtTime(music.gain.value,t); music.gain.linearRampToValueAtTime(0.0001,t+0.25); }
+      },
+      get playing(){ return !!timer; },
+      hurry(){ bpm=132; },
+      pause(){ if(ac&&ac.state==='running') ac.suspend(); },
+      resume(){ if(ac&&ac.state==='suspended') ac.resume(); },
+      tick(hi){ if(!ensure()) return; tone(sfx,'sine',hi?1046:784,ac.currentTime,0.18,0.18,0.003); },
+      eat(supp){ if(!ac) return; const t=ac.currentTime; kalimba(sfx,supp?91:88,t,0.9); kalimba(sfx,supp?96:91,t+0.07,0.9); },
+      kick(ok){ if(!ac) return; const t=ac.currentTime; noise(sfx,t,0.22,0.16,'bandpass',1400); thump(sfx,t,0.4); if(ok) kalimba(sfx,84,t+0.06,0.7); },
+      bad(severe){ if(!ac) return; const t=ac.currentTime;
+        [[58,0],[55,0.16]].concat(severe?[[51,0.34],[46,0.54]]:[]).forEach(x=>{ tone(sfx,'triangle',hz(x[0]),t+x[1],0.26,0.3,0.01); tone(sfx,'sine',hz(x[0])*1.03,t+x[1],0.12,0.3,0.01); }); },
+      finish(){ if(!ac) return; const t=ac.currentTime+0.3; [72,76,79,84].forEach((m,i)=>kalimba(sfx,m,t+i*0.13,1)); },
+      get muted(){ return muted; },
+      _dbg(){ return {ac,master}; },
+      setMuted(v){ muted=!!v; try{ localStorage.setItem(MUTE_KEY,muted?'1':'0'); }catch(e){}
+        if(ac){ const t=ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted?0:0.9,t,0.03); } }
+    };
+  })();
+
   function addFloat(t,c,big){ S.floats.push({t,c,age:0,dur:0.9,big:!!big,x:610+(Math.random()-.5)*50}); }
   function setPose(p,t){ S.pose=p; S.poseT=t; }
 
@@ -225,13 +313,13 @@
       if(isBad){
         const d=f.cat==='x'?CFG.stunSevere:CFG.stunMild;
         S.stun=d; S.stunDur=d; S.combo=0; S.shake=0.25; S.stats.eatBad++;
-        setPose('sick',d);
+        setPose('sick',d); Snd.bad(f.cat==='x');
         cls='eat-log-bad'; effect=(f.cat==='x'?'☠️ 吃到劇毒，麻痺 1 秒':'⚠️ 吃錯，麻痺 0.5 秒');
       }else{
         const gain=f.sc+Math.min(S.combo,CFG.comboCap);
         S.score+=gain; S.combo++; S.stats.eatOk++;
         setPose('eat',0.3);
-        addFloat('+'+gain,f.cat==='s'?'#4E7AB0':'#5E8C4A');
+        addFloat('+'+gain,f.cat==='s'?'#4E7AB0':'#5E8C4A'); Snd.eat(f.cat==='s');
         cls=f.cat==='s'?'eat-log-sup':'eat-log-good'; effect='✅ 吃對 +'+gain;
       }
     }else{
@@ -240,11 +328,11 @@
       if(isBad){
         const gain=f.sc+Math.min(S.combo,CFG.comboCap);
         S.score+=gain; S.combo++; S.stats.kickOk++;
-        addFloat('踢得好 +'+gain,'#D68A3C');
+        addFloat('踢得好 +'+gain,'#D68A3C'); Snd.kick(true);
         cls='eat-log-good'; effect='✅ 踢掉 +'+gain;
       }else{
         S.combo=0; S.stats.kickBad++;
-        addFloat('可惜！這個能吃','#8A6238');
+        addFloat('可惜！這個能吃','#8A6238'); Snd.kick(false);
         cls='eat-log-sup'; effect='💨 踢掉了能吃的';
       }
     }
@@ -277,8 +365,14 @@
   function update(dt){
     if(!S.running) return;
     S.queue.forEach((it,i)=>{ const tx=CFG.slotX[Math.min(i,CFG.slotX.length-1)]; it.x+=(tx-it.x)*Math.min(1,dt*16); });
-    if(S.countdown>0){ S.countdown-=dt; updateHUD(); return; }
+    if(S.countdown>0){
+      const before=S.countdown; S.countdown-=dt;
+      if(before>0.5&&S.countdown<=0.5) Snd.tick(true);
+      if(S.countdown<=0) Snd.startMusic();
+      updateHUD(); return;
+    }
     S.time-=dt;
+    if(S.time<=10&&!S.hurried){ S.hurried=true; Snd.hurry(); }
     if(S.stun>0) S.stun=Math.max(0,S.stun-dt);
     if(S.shake>0) S.shake=Math.max(0,S.shake-dt);
     if(S.poseT>0){
@@ -447,6 +541,7 @@
   let overAt=0;
   function startGame(){
     if(performance.now()-overAt<700) return; // 時間到瞬間仍在連按，避免誤觸重玩
+    Snd.unlock(); Snd.tick(false);
     S=initS(); S.running=true; eatLog=[];
     CFG.slotX.forEach((x,i)=>pushItem(x+60*i+200));
     $('gameStart').classList.add('hidden');
@@ -458,6 +553,7 @@
   }
 
   function showOver(){
+    Snd.stopMusic(); Snd.finish();
     overAt=performance.now();
     const isNew=S.score>best;
     if(isNew){ best=S.score; try{ localStorage.setItem(BEST_KEY,String(best)); }catch(e){} }
@@ -503,10 +599,12 @@
   function checkGameTab(){
     const wasActive=gameTabActive;
     gameTabActive=$('tab-game').classList.contains('active');
-    if(gameTabActive&&!wasActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); }
+    if(gameTabActive&&!wasActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); if(!paused) Snd.resume(); }
+    if(!gameTabActive&&wasActive) Snd.pause();
   }
   document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(checkGameTab,10)));
   document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) Snd.pause(); else if(gameTabActive&&!paused) Snd.resume();
     if(!document.hidden&&gameTabActive){ lt=performance.now(); if(!animId) animId=requestAnimationFrame(loop); }
   });
   checkGameTab();
@@ -525,12 +623,12 @@
   }
   function openHelp(){
     if(!$('helpFoods').firstChild) buildHelpFoods();
-    paused=true; helpModal.classList.remove('hidden'); helpModal.scrollTop=0;
+    paused=true; Snd.pause(); helpModal.classList.remove('hidden'); helpModal.scrollTop=0;
     document.body.style.overflow='hidden';
   }
   function closeHelp(){
     helpModal.classList.add('hidden'); document.body.style.overflow='';
-    paused=false; lt=performance.now();
+    paused=false; lt=performance.now(); if(gameTabActive) Snd.resume();
   }
   document.querySelectorAll('[data-help]').forEach(b=>b.addEventListener('click',openHelp));
   $('helpClose').addEventListener('click',closeHelp);
@@ -538,6 +636,11 @@
   helpModal.addEventListener('click',e=>{ if(e.target===helpModal) closeHelp(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!helpModal.classList.contains('hidden')) closeHelp(); });
 
+  const btnMute=$('btnMute');
+  function paintMute(){ btnMute.textContent=Snd.muted?'🔇':'🔊'; btnMute.setAttribute('aria-label',Snd.muted?'開啟聲音':'靜音'); btnMute.setAttribute('aria-pressed',String(Snd.muted)); }
+  btnMute.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); Snd.setMuted(!Snd.muted); paintMute(); });
+  paintMute();
+
   // 供本機自動驗證用
-  window.__gpGame={act,get state(){return S;},cfg:CFG,start:startGame};
+  window.__gpGame={snd:Snd,act,get state(){return S;},cfg:CFG,start:startGame};
 })();
