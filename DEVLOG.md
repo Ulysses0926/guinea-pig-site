@@ -59,3 +59,8 @@
 - 食物知識小提示讓遊戲體驗和知識傳遞同時發生
 
 **部署**：Cloudflare Pages `guinea-pig.pages.dev`
+
+## 2026-09-28 部署改走 dist/，DEVLOG 與 scroll/ 不再上線
+- 使用者 9/28 決定：部署要排除 DEVLOG.md 與 scroll/ 原圖。新增 `deploy.sh`：rsync 到 dist/（排除 DEVLOG.md、scroll/、__pycache__、.wrangler、.git）再 `wrangler pages deploy dist`。dist/ 已加 .gitignore。
+- 站上長卷只用 img/scroll_banner.webp，scroll/ 75M 原素材純本機。
+- 同日使用者確認進階難度 27 種食物文案無誤。
