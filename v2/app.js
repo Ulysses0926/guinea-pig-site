@@ -11,8 +11,18 @@ const ls = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
 };
-const defSave = () => ({ mode: 'nini', day: 1, days: {}, cards: {}, mute: false, cleared: false });
-let save = (() => { try { return Object.assign(defSave(), JSON.parse(ls.get(SKEY) || '{}')); } catch (e) { return defSave(); } })();
+// 進度 prog 兩種難度分開存（day＝接下來第幾天、days＝每天成績）；保母日記 cards 共用
+const newProg = () => ({ day: 1, days: {} });
+const defSave = () => ({ mode: 'nini', prog: { lulu: newProg(), nini: newProg() }, cards: {}, mute: false, cleared: false });
+let save = (() => {
+  try {
+    const o = JSON.parse(ls.get(SKEY) || '{}'), s = Object.assign(defSave(), o);
+    if (!o.prog && o.days) s.prog[s.mode] = { day: o.day || 1, days: o.days };   // 12/08 以前的存檔只有一份進度：歸到當時的難度
+    delete s.day; delete s.days;
+    return s;
+  } catch (e) { return defSave(); }
+})();
+const PR = () => save.prog[save.mode];
 const store = () => ls.set(SKEY, JSON.stringify(save));
 let SPR = {}, SND = new Set();
 
@@ -33,6 +43,7 @@ function kill() {
   if (run) run.dead = true;
   const p = pend; pend = null; if (p) p.rej(ABORT);
   stopTyping(); ambOn = false; pigHandler = null;
+  PH.classList.remove('on');   // 訊息輸入到一半被中斷也要收起來（不能等 sleep 醒來才收，會關到下一輪的手機）
 }
 function sleep(ms) { const tok = run; return new Promise(r => setTimeout(r, ms)).then(() => { if (!tok || tok !== run || tok.dead) throw ABORT; }); }
 
@@ -107,7 +118,13 @@ function moveTo(id, x, y, spd, after) {
   return t;
 }
 function clearActors() { Object.keys(A).forEach(id => { clearTimeout(A[id].mt); A[id].el.remove(); delete A[id]; }); }
-function clearProps() { PROPS.innerHTML = ''; }
+function clearProps() { PROPS.innerHTML = ''; moreHuts(); }
+// 第三天補的兩間小屋：之後的籠子都在。放在最後面、不吃點擊，天竺鼠一定畫在前面
+const HUTS = [[38, 51], [59, 50]];
+function moreHuts() {
+  if (scene !== 'cage' || !run || !(run.n > 3 || run.huts)) return;
+  HUTS.forEach(([x, y]) => { const e = prop('hut', x, y, .68); e.style.zIndex = 2; e.style.pointerEvents = 'none'; });
+}
 function setBg(b) {
   scene = b; const bg = $('bg');
   clearActors(); clearProps(); FX.innerHTML = '';
@@ -472,7 +489,7 @@ GAMES.hazard = async () => {
     { id: 'saltlick', x: 62, y: 62, bad: 1, card: 'salt', name: '鹽磚', why: S.cards.salt.d },
     { id: 'tunnel', x: 38, y: 62, bad: 0, name: '隧道', why: '隧道沒問題，牠們很喜歡鑽。' },
     { hot: [[17, 36, 22, 20], [77, 34, 22, 20]], bad: 1, card: 'huts', name: '小屋只有兩間', hint: '四隻天竺鼠，籠子裡卻只有兩間小屋。點小屋看看。', why: S.cards.huts.d + ' 你又放了兩間進去。',
-      onFind: () => { prop('hut', 38, 52); prop('hut', 60, 50); } },
+      onFind: () => { run.huts = true; moreHuts(); } },
   ]);
   clearProps();
   keep.forEach(([id, x, y]) => put(id, x, y));
@@ -658,13 +675,14 @@ async function trust(n) {
     mood.style.display = mood.textContent ? '' : 'none';
   };
   const drawHand = () => { hand.style.left = hx + '%'; };
+  let back = 0;
   const retreat = () => {
     fails++; s = 0; calm = 0; win = 0; lvl = -1; holding = false;
     const a = A[pig]; a.el.style.transition = 'left .5s, opacity .5s'; cx = CX0 - 8; a.x = cx; render(a); a.el.style.opacity = '0';
     hx = 104; hand.style.transition = 'left .6s'; drawHand();
     toast(PN(pig) + '躲回小屋了。等牠出來，下次慢一點。', 2600);
     stepping = 2.2;
-    setTimeout(() => { if (!A[pig]) return; cx = CX0; A[pig].x = cx; render(A[pig]); A[pig].el.style.opacity = '1'; hand.style.transition = ''; setTimeout(() => { if (A[pig]) A[pig].el.style.transition = ''; }, 600); }, 1500);
+    back = setTimeout(() => { if (!A[pig]) return; cx = CX0; A[pig].x = cx; render(A[pig]); A[pig].el.style.opacity = '1'; hand.style.transition = ''; setTimeout(() => { if (A[pig]) A[pig].el.style.transition = ''; }, 600); }, 1500);
     if (fails >= 2 && !P.opts.querySelector('.skip')) addBtn('今晚先到這裡', () => { over = 'skip'; release('skip'); }, 'skip');
   };
   let last = performance.now();
@@ -716,7 +734,13 @@ async function trust(n) {
     await say('narr', TRUST_NARR[n - 1]);
   } else {
     run.trust = false;
-    await say('narr', '今晚就先這樣。明天再試試看。');
+    if (n === 7) {                                      // 最後一晚沒有明天了：牠如果躲著，先讓牠回到小屋門口
+      const a = A[pig]; hand.style.transition = 'left .6s'; hand.style.left = '106%';
+      clearTimeout(back); a.el.classList.remove('shiver', 'twitch'); a.el.style.transition = 'left .5s, opacity .5s';
+      a.x = CX0 + 8; setPose(pig, 'q34'); a.el.style.opacity = '1'; a.el.classList.add('breath');
+      await sleep(700);
+      await say('narr', '牠沒有過來，可是也沒有躲回去。');
+    } else await say('narr', '今晚就先這樣。明天再試試看。');
   }
   clearBubbles();
 }
@@ -727,8 +751,8 @@ function sheet(html) { $('sheet').innerHTML = html; $('ov').classList.add('on');
 function closeSheet() { $('ov').classList.remove('on'); $('sheet').innerHTML = ''; }
 async function diary() {
   const n = run.n;
-  save.days[n] = { score: run.score, ok: run.ok, tot: run.tot, trust: !!run.trust };
-  save.day = Math.max(save.day, n + 1); store();
+  PR().days[n] = { score: run.score, ok: run.ok, tot: run.tot, trust: !!run.trust };
+  PR().day = Math.max(PR().day, n + 1); store();
   sheet(`<h2 class="maru">第 ${n} 天・保母日記</h2><div class="meta">${esc(S.days[n - 1].title)}</div>
     <div class="stats"><div><b>${run.score}</b>今天的分數</div><div><b>${run.ok}/${run.tot}</b>一次就對</div><div><b>${run.trust ? '成功' : '再試試'}</b>晚上伸手</div></div>
     ${run.cards.length ? run.cards.map(k => cardHtml(k, true)).join('') : '<p class="fine">今天沒有新的一頁。</p>'}
@@ -755,8 +779,8 @@ async function ending() {
   showCg(E.cg);
   for (const l of E.after) await say(l[0], l[1]);
   for (const l of E.reveal[save.mode]) await say(l[0], l[1]);
-  save.days[7] = { score: run.score, ok: run.ok, tot: run.tot, trust: !!run.trust, exam: run.exam };
-  save.day = 8; save.cleared = true; store();
+  PR().days[7] = { score: run.score, ok: run.ok, tot: run.tot, trust: !!run.trust, exam: run.exam };
+  PR().day = 8; save.cleared = true; store();
   showCg(null);
   result();
   return -1;
@@ -764,7 +788,7 @@ async function ending() {
 
 function totals() {
   let score = 0, ok = 0, tot = 0, trust = 0;
-  Object.values(save.days).forEach(d => { score += d.score || 0; ok += d.ok || 0; tot += d.tot || 0; if (d.trust) trust++; });
+  Object.values(PR().days).forEach(d => { score += d.score || 0; ok += d.ok || 0; tot += d.tot || 0; if (d.trust) trust++; });
   return { score, ok, tot, trust, acc: tot ? ok / tot : 0 };
 }
 function result() {
@@ -795,7 +819,8 @@ function notebook() {
 function menu() {
   sheet('<h2 class="maru">選單</h2><div id="mBtns"></div>');
   const b = $('mBtns');
-  addBtn('保母日記', book, 'btn', b);
+  const ex = document.body.dataset.g === 'exam';   // 期末考試中不能翻
+  addBtn(ex ? '保母日記（考完再看）' : '保母日記', book, 'btn', b).disabled = ex;
   if (run && !run.dead) addBtn('重玩這一天', () => { closeSheet(); startDay(run.n); }, 'btn', b);
   addBtn('回標題', () => { closeSheet(); kill(); title_(); }, 'btn', b);
   addBtn('關閉', closeSheet, 'btn', b);
@@ -853,18 +878,21 @@ function title_() {
     ms.appendChild(b);
   });
   $('modeDesc').textContent = S.modes[save.mode].desc;
-  const any = Object.keys(save.days).length > 0;
+  const any = Object.keys(PR().days).length > 0;
   $('bCont').style.display = any ? '' : 'none';
-  $('bContSub').textContent = save.day > 7 ? '七天都玩完了：從第七天再玩一次' : `第 ${save.day} 天`;
+  $('bContSub').textContent = PR().day > 7 ? '七天都玩完了：從第七天再玩一次' : `第 ${PR().day} 天`;
   $('bNew').textContent = any ? '從第一天重新開始' : '開始第一天';
   muteIcon();
 }
-$('bCont').onclick = () => startDay(Math.min(save.day, 7));
-$('bNew').onclick = () => startDay(1);
+$('bCont').onclick = () => startDay(Math.min(PR().day, 7));
+$('bNew').onclick = () => {
+  if (Object.keys(PR().days).length && !confirm('從第一天重新開始？這個難度的進度和成績會清掉，保母日記會留著。')) return;
+  save.prog[save.mode] = newProg(); store(); startDay(1);
+};
 $('bDays').onclick = () => {
   const L = $('dayList'); L.innerHTML = '';
   S.days.forEach(d => {
-    const r = save.days[d.id], b = el('div', 'day');
+    const r = PR().days[d.id], b = el('div', 'day');
     b.innerHTML = `<div><b>${esc(d.title)}</b><div class="s">${esc(d.sub)}</div></div><span class="st">${r ? '✓ ' + r.score + ' 分' : ''}</span>`;
     b.onclick = () => startDay(d.id); L.appendChild(b);
   });

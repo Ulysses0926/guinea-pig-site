@@ -26,6 +26,7 @@
   .pad { padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; }
   .btn { display: block; width: 100%; padding: 13px 16px; margin: 8px 0; border-radius: 14px; border: 2px solid var(--acc); background: var(--card); font-size: 16px; font-weight: 500; cursor: pointer; text-align: center; }
   .btn.main { background: var(--acc); color: #fffaf1; }
+  .btn:disabled { opacity: .45; cursor: default; }
   .btn small { display: block; font-size: 12px; font-weight: 400; color: var(--hint); margin-top: 2px; }
   .btn.main small { color: #fde7cd; }
   .fine { font-size: 12px; color: var(--hint); line-height: 1.7; margin-top: 14px; }
@@ -33,7 +34,9 @@
   .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bad); color: #fff; vertical-align: middle; }
 
   /* 測試鎖、標題 */
-  #title .pad { display: flex; flex-direction: column; justify-content: center; }
+  #title .pad { display: flex; flex-direction: column; }
+  #title .pad > :first-child { margin-top: auto; }      /* 置中；內容比畫面高時從頂端開始，不會切掉標題 */
+  #title .pad > :last-child { margin-bottom: auto; }
   .ttl { text-align: center; margin-bottom: 14px; }
   .ttl h1 { font-size: 32px; margin: 0; letter-spacing: 1px; }
   .ttl .sub { color: var(--ink2); margin-top: 8px; font-size: 14px; }
