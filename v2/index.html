@@ -209,6 +209,18 @@
   .bowlp { transform: translate(-50%, -100%); display: flex; gap: 2px; background: #fff; border: 2px solid var(--ink2); border-radius: 0 0 40px 40px; padding: 4px 10px 8px; pointer-events: none; }
   .bowlp svg { width: 34px; height: 34px; }
   @media (max-width: 560px) { #pNext { padding-right: 64px; } }
+  /* 手機橫放（2026-12-08 巡檢：對話框只剩 86px，第二行被「點一下繼續」蓋住）：遊戲畫面左、對話右 */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #app:has(#game.on) { max-width: 900px; }
+    #game.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+    #game .top { grid-column: 1 / -1; }
+    #stagewrap { padding: 0 0 calc(8px + env(safe-area-inset-bottom)) 8px; min-height: 0; }
+    #stage { height: calc(100vh - 53px - env(safe-area-inset-bottom)); height: calc(100dvh - 53px - env(safe-area-inset-bottom)); width: auto; max-height: none; max-width: none; }   /* 53＝上方列 45＋下方留白 8；用百分比在 grid 裡會算成 0 寬 */
+    #panel { margin: 0 8px calc(8px + env(safe-area-inset-bottom)); }
+    #pNext { padding-right: 64px; }   /* 右下角回報鈕 */
+    #phone .ph-next { right: 64px; }
+  }
 </style>
 </head>
 <body>
