@@ -45,7 +45,7 @@ function show(id) { document.querySelectorAll('.scr').forEach(s => s.classList.t
 // 場景：Z＝體型 1.0 的天竺鼠側面身長占背景寬度的比例；depth＝越下面（越近）越大
 const GEO = {
   cage: { Z: .5, depth: true, x: [14, 86], y: [50, 82], front: 82, label: '客廳的大籠子' },
-  floor: { Z: .48, depth: true, x: [12, 88], y: [52, 86], front: 86, label: '客廳・放風區' },
+  floor: { Z: .48, depth: true, x: [16, 84], y: [52, 82], front: 82, label: '客廳・放風區' },
   vet: { Z: .5, depth: false, x: [25, 75], y: [62, 80], front: 80, label: '特寵醫院・候診室' },
   hut: { Z: .85, depth: false, label: '晚上・小屋門口' },
 };
@@ -324,7 +324,7 @@ async function step(st) {
 async function free(text) {
   freeMode = true; ambOn = true; panel('', 'narr'); P.text.textContent = text;
   const row = el('div', 'row'); P.opts.appendChild(row);
-  addBtn('🛍️ 搖塑膠袋', async b => { b.disabled = true; const ids = Object.keys(A).filter(id => !A[id].lock); await rush(ids).catch(() => {}); setTimeout(() => { ids.forEach(id => { if (A[id]) { setPose(id, 'q34'); } }); b.disabled = false; }, 2400); }, '', row);
+  addBtn('🛍️ 搖塑膠袋', async b => { b.disabled = true; if (SPR.hand_bag) { const h = prop('hand_bag', 86, 52, .7); h.classList.add('shake'); setTimeout(() => h.remove(), 2600); } const ids = Object.keys(A).filter(id => !A[id].lock); await rush(ids).catch(() => {}); setTimeout(() => { ids.forEach(id => { if (A[id]) { setPose(id, 'q34'); } }); b.disabled = false; }, 2400); }, '', row);
   addBtn('到晚上 →', () => release(), 'go', row);
   try { await hold(); } finally { freeMode = false; clearBubbles(); }
 }
@@ -560,7 +560,7 @@ GAMES.breeds = async st => {
   for (const b of pick) {
     clearProps();
     const has = SPR['br_' + b.id];
-    if (has) prop('br_' + b.id, 50, 84, .95);
+    if (has) prop('br_' + b.id, 58, 90, .9);
     else prop('x', 50, 70, 1, '（品種圖還沒畫，先看文字）');
     const others = shuffle(S.breeds.filter(x => x.id !== b.id)).slice(0, 2);
     const o = shuffle([b, ...others]).map(x => [x.name, x === b, x === b ? b.note : null]);
@@ -577,7 +577,7 @@ GAMES.fence = async st => {
     { id: 'cable', x: 18, y: 82, bad: 1, card: 'floor', name: '電線', why: '天竺鼠什麼都會咬，電線要收好或套起來。' },
     { id: 'pothos', x: 84, y: 62, bad: 1, card: 'floor', name: '黃金葛', why: '黃金葛對天竺鼠有毒，放風區附近的盆栽先移走。' },
     { id: 'choc', x: 66, y: 46, bad: 1, card: 'floor', name: '巧克力', why: '巧克力有毒，吃的東西都先收起來。' },
-    { id: 'sofa', x: 34, y: 44, bad: 1, card: 'floor', name: '沙發底下的縫', hint: '牠們很會鑽縫。點沙發底下看看。', why: '牠們會鑽進去躲，抓不出來；先用東西擋住。' },
+    { ...(SPR.bg_floor ? { hot: [[19, 21, 36, 12]] } : { id: 'sofa', x: 34, y: 44 }), bad: 1, card: 'floor', name: '沙發底下的縫', hint: '牠們很會鑽縫。點沙發底下看看。', why: '牠們會鑽進去躲，抓不出來；先用東西擋住。' },
     { id: 'slipper', x: 50, y: 86, bad: 0, name: '拖鞋', why: '拖鞋不會怎樣，走路注意別踩到牠們就好。' },
   ]);
   clearProps(); gain(st.card);
@@ -589,7 +589,11 @@ GAMES.behave = async () => {
     const who = it.who === 'target' ? TG() : it.who;
     let boxEl = null;
     if (it.act === 'pop') { setPose(who, 'pop'); anim(who, 'pop', 800); setTimeout(() => anim(who, 'pop', 800), 900); }
-    if (it.act === 'chin' && A[who]) { boxEl = prop('box', clamp(A[who].x + 12, 10, 90), A[who].y); setPose(who, 'side'); A[who].flip = false; render(A[who]); anim(who, 'rub', 1700); }
+    if (it.act === 'chin' && A[who]) {
+      if (SPR.bg_floor) { moveTo(who, 36, 50, 16, 'side'); await sleep(1100); A[who].flip = true; setPose(who, 'side'); }
+      else { boxEl = prop('box', clamp(A[who].x + 12, 10, 90), A[who].y); setPose(who, 'side'); A[who].flip = false; render(A[who]); }
+      anim(who, 'rub', 1700);
+    }
     if (it.act === 'freeze') { all().forEach(id => setPose(id, 'freeze')); fx(50, 22, '轟——'); }
     if (it.act === 'run' && A[who]) { const a = A[who]; moveTo(who, 70, 64, 20); setTimeout(() => A[who] && moveTo(who, 40, 80, 20), 1100); setTimeout(() => A[who] && moveTo(who, a.x, a.y, 20), 2300); }
     if (it.snd) play(it.snd);
@@ -627,9 +631,10 @@ async function trust(n) {
   const CX0 = 20, sideHalf = (SPR[pig + '_side'] ? SPR[pig + '_side'][0] : 420) / 1024 * GEO.hut.Z * 100 / 2;
   let cx = CX0, hx = 104, s = 0, calm = 0, win = 0, fails = 0, holding = false, stepping = 0, lvl = -1, started = false, over = false;
   const nose = () => cx + sideHalf * .9;
-  put(pig, cx, 82, 'shy'); A[pig].flip = false; render(A[pig]);
+  const FOOT = SPR.bg_hut ? 70 : 82;
+  put(pig, cx, FOOT, 'shy'); A[pig].flip = false; render(A[pig]);
   const hand = SPR.hand_pepper ? el('div', 'hand') : el('div', 'hand ph');
-  if (SPR.hand_pepper) { const img = el('img'); img.src = 'img/hand_pepper.webp'; img.alt = '拿著甜椒的手'; hand.appendChild(img); hand.style.width = (SPR.hand_pepper[0] / 1024 * 60).toFixed(1) + '%'; }
+  if (SPR.hand_pepper) { const img = el('img'); img.src = 'img/hand_pepper.webp'; img.alt = '拿著甜椒的手'; hand.appendChild(img); hand.style.width = (SPR.hand_pepper[0] / 1024 * 45).toFixed(1) + '%'; hand.style.top = (FOOT - 24) + '%'; }
   else hand.innerHTML = '<span>🫑</span>';
   hand.style.left = '104%'; STG.appendChild(hand);
   const mood = el('div', 'mood'); mood.style.display = 'none'; STG.appendChild(mood);
@@ -655,11 +660,11 @@ async function trust(n) {
   const drawHand = () => { hand.style.left = hx + '%'; };
   const retreat = () => {
     fails++; s = 0; calm = 0; win = 0; lvl = -1; holding = false;
-    const a = A[pig]; a.el.style.transition = 'left .5s, opacity .5s'; cx = CX0 - 8; render(a); a.el.style.opacity = '0';
+    const a = A[pig]; a.el.style.transition = 'left .5s, opacity .5s'; cx = CX0 - 8; a.x = cx; render(a); a.el.style.opacity = '0';
     hx = 104; hand.style.transition = 'left .6s'; drawHand();
     toast(PN(pig) + '躲回小屋了。等牠出來，下次慢一點。', 2600);
     stepping = 2.2;
-    setTimeout(() => { if (!A[pig]) return; cx = CX0; render(A[pig]); A[pig].el.style.opacity = '1'; hand.style.transition = ''; setTimeout(() => { if (A[pig]) A[pig].el.style.transition = ''; }, 600); }, 1500);
+    setTimeout(() => { if (!A[pig]) return; cx = CX0; A[pig].x = cx; render(A[pig]); A[pig].el.style.opacity = '1'; hand.style.transition = ''; setTimeout(() => { if (A[pig]) A[pig].el.style.transition = ''; }, 600); }, 1500);
     if (fails >= 2 && !P.opts.querySelector('.skip')) addBtn('今晚先到這裡', () => { over = 'skip'; release('skip'); }, 'skip');
   };
   let last = performance.now();
@@ -680,7 +685,7 @@ async function trust(n) {
           calm += dt;
           if (calm >= (easy ? 1.0 : 1.4)) {
             calm = 0; const stepX = Math.min(8, d - R);
-            const a = A[pig]; cx += stepX; a.el.style.transition = 'left .7s ease-out'; lvl = -1; setPose(pig, 'walk'); a.flip = false; render(a);
+            const a = A[pig]; cx += stepX; a.x = cx; a.el.style.transition = 'left .7s ease-out'; lvl = -1; setPose(pig, 'walk'); a.flip = false; render(a);
             stepping = .75; setTimeout(() => { if (A[pig]) { A[pig].el.style.transition = ''; setLvl(0); } }, 750);
           }
         } else calm = 0;
@@ -703,7 +708,7 @@ async function trust(n) {
   if (res === 'win') {
     run.trust = true;
     const a = A[pig]; a.el.classList.remove('shiver', 'twitch');
-    if (n === 7) { setPose(pig, 'pepper'); hand.querySelector('span') && (hand.querySelector('span').style.visibility = 'hidden'); play('munch_pepper'); }
+    if (n === 7) { setPose(pig, 'pepper'); hand.style.transition = 'left .9s ease-in'; hand.style.left = '106%'; /* 甜椒在牠嘴裡了，手收回去 */ play('munch_pepper'); }
     else { setPose(pig, n >= 4 ? 'sniff' : 'q34'); play(easy ? 'purr' : 'wheek_' + pig); }
     a.el.classList.add('breath');
     bubble(pig, TRUST_SUB[pig][n - 1]); anim(pig, 'hop', 900);
@@ -742,10 +747,12 @@ async function ending() {
   const E = S.ending, t = TG();
   showCg(E.cg);
   for (const l of E.lines) await say(l[0], l[1]);
+  if (SPR.cg_wheek) showCg('wheek');
   play(SND.has('wheek_' + t) ? 'wheek_' + t : 'wheek_all');
   await say('narr', E.wheek);
   await say(t, save.cards.wheek ? '「wheek！（是你！拿甜椒的人！）」' : '「wheeeek！」');
   for (const l of E.byMode[save.mode]) await say(l[0], l[1]);
+  showCg(E.cg);
   for (const l of E.after) await say(l[0], l[1]);
   for (const l of E.reveal[save.mode]) await say(l[0], l[1]);
   save.days[7] = { score: run.score, ok: run.ok, tot: run.tot, trust: !!run.trust, exam: run.exam };
