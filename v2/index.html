@@ -33,11 +33,10 @@
   .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bad); color: #fff; vertical-align: middle; }
 
   /* 測試鎖、標題 */
-  #lock .pad, #title .pad { display: flex; flex-direction: column; justify-content: center; }
+  #title .pad { display: flex; flex-direction: column; justify-content: center; }
   .ttl { text-align: center; margin-bottom: 14px; }
   .ttl h1 { font-size: 32px; margin: 0; letter-spacing: 1px; }
   .ttl .sub { color: var(--ink2); margin-top: 8px; font-size: 14px; }
-  #pw { width: 100%; font-size: 18px; padding: 12px; border-radius: 12px; border: 2px solid var(--line); text-align: center; letter-spacing: 6px; background: var(--card); }
   .lineup { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 96px; margin: 4px 0 10px; }
   .lineup img { height: auto; }
   .modes { display: flex; gap: 8px; margin: 6px 0; }
@@ -208,14 +207,6 @@
 </head>
 <body>
 <div id="app">
-  <section class="scr" id="lock"><div class="pad">
-    <div class="ttl"><h1>代班保母<br>七日記</h1><div class="sub"><span class="tag">測試中</span> 請輸入測試密碼</div></div>
-    <input id="pw" inputmode="numeric" autocomplete="off" maxlength="8" />
-    <button class="btn main" id="pwOk">進入</button>
-    <div class="fine" id="pwMsg"></div>
-    <div class="fine"><a href="../">← 回天竺鼠小百科（舊版）</a></div>
-  </div></section>
-
   <section class="scr" id="title"><div class="pad">
     <div class="ttl"><h1>代班保母<br>七日記</h1><div class="sub">魯魯出差七天，四隻天竺鼠交給你顧 <span class="tag">測試版</span></div></div>
     <div class="lineup" id="lineup"></div>

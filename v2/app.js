@@ -5,7 +5,7 @@
 'use strict';
 const S = window.GP_STORY, F = window.GP_FOODS;
 const $ = id => document.getElementById(id);
-const UKEY = 'gpV2Unlock', SKEY = 'gpV2', PW = '0926';
+const SKEY = 'gpV2';
 const ABORT = { abort: true };
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -852,18 +852,12 @@ $('bDays').onclick = () => {
 };
 $('daysBack').onclick = title_;
 
-// ---------- 測試鎖、載入 ----------
-function unlock() {
-  if ($('pw').value.trim() === PW) { ls.set(UKEY, '1'); title_(); }
-  else $('pwMsg').textContent = '密碼不對。';
-}
-$('pwOk').onclick = unlock;
-$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+// ---------- 載入（12/08 使用者：不用測試鎖） ----------
 const getJSON = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
 Promise.all([getJSON('img/sprites.json'), getJSON('snd/index.json')]).then(([sp, sd]) => {
   SPR = sp || {}; SND = new Set(Array.isArray(sd) ? sd : []);
   startAmb();
-  if (ls.get(UKEY) === '1') title_(); else show('lock');
+  title_();
 });
 window.GPDBG = { get run() { return run; }, get save() { return save; }, get pend() { return !!pend; }, release, A, startDay };
 })();
