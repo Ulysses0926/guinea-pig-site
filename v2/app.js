@@ -418,32 +418,45 @@ GAMES.belt = async () => {
 
 // 找東西（第三天籠子、第六天放風區）：點出不該在那裡的
 async function findGame(intro, items) {
-  let last = null;
-  const left = () => items.filter(it => it.bad && !it.found).length;
+  let last = null, tip = null, idle = 0;
+  const left = () => items.filter(it => it.bad && !it.found);
   const info = () => {
     panel('', '');
-    P.text.innerHTML = `<div class="q">${esc(intro)}</div><div class="hintl">還有 ${left()} 個</div>`;
+    P.text.innerHTML = `<div class="q">${esc(intro)}</div><div class="hintl">還有 ${left().length} 個</div>`;
+    if (tip) P.text.appendChild(tip);
     if (last) P.text.appendChild(last);
   };
-  const hit = (it, els) => {
+  // 提示：剩下的只有「點背景」的熱區（看不出能點），或 15 秒沒進展，就講明＋讓那一處發亮（12/08 使用者：不知道小屋可以按）
+  const nudge = () => {
+    const it = left()[0]; if (!it || it.nudged) return;
+    it.nudged = true; it.els.forEach(e => e.classList.add('pulse'));
+    tip = el('div', 'hintl tip', '提示：' + (it.hint || `再找找「${it.name}」。`)); info();
+  };
+  const hit = (it) => {
+    idle = 0;
     if (it.found) return;
     if (it.bad) {
-      it.found = true; els.forEach(e => e.classList.add(it.hot ? 'found' : 'gone'));
+      it.found = true; it.els.forEach(e => { e.classList.remove('pulse'); e.classList.add(it.hot ? 'found' : 'gone'); });
       mark(!it.tried); gain(it.card);
       last = el('div', 'why ok', it.name + '：' + it.why);
+      if (tip && it.nudged) tip = null;
       if (it.onFind) it.onFind();
     } else {
-      if (!it.tried) { it.tried = true; run.tot++; run.slips++; updScore(); els.forEach(e => e.classList.add('tried')); }
+      if (!it.tried) { it.tried = true; run.tot++; run.slips++; updScore(); it.els.forEach(e => e.classList.add('tried')); }
       last = el('div', 'why bad', it.name + '：' + it.why);
     }
-    info(); if (!left()) release();
+    info();
+    const rest = left();
+    if (!rest.length) return release();
+    if (rest.every(x => x.hot)) nudge();
   };
   items.forEach(it => {
-    const els = it.hot ? it.hot.map(hotspot) : [prop(it.id, it.x, it.y)];
-    els.forEach(e => e.addEventListener('click', ev => { ev.stopPropagation(); hit(it, els); }));
+    it.els = it.hot ? it.hot.map(hotspot) : [prop(it.id, it.x, it.y)];
+    it.els.forEach(e => e.addEventListener('click', ev => { ev.stopPropagation(); hit(it); }));
   });
   info();
-  await hold();
+  const timer = setInterval(() => { if (++idle >= 15) { idle = 0; nudge(); } }, 1000);
+  try { await hold(); } finally { clearInterval(timer); }
   P.text.appendChild(el('div', 'hintl', '全部找到了。'));
   await tapWait();
 }
@@ -452,13 +465,13 @@ GAMES.hazard = async () => {
   const keep = Object.values(A).map(a => [a.id, a.x, a.y]);
   await say('narr', '先把四隻抱到旁邊的圍欄，再來檢查籠子。');
   clearActors();
-  await findGame('點出籠子裡不該放的東西，還有「不夠」的東西。', [
+  await findGame('點出籠子裡不該放的東西。另外數數看：四隻住在這裡，有什麼東西不夠？', [
     { id: 'wheel', x: 30, y: 78, bad: 1, card: 'wheel', name: '滾輪', why: S.cards.wheel.d },
     { id: 'ball', x: 52, y: 86, bad: 1, card: 'wheel', name: '滾球', why: '滾球也是倉鼠的玩具。天竺鼠背長、腳短，關在球裡滾很容易受傷。' },
     { id: 'cedar', x: 82, y: 82, bad: 1, card: 'bedding', name: '有香味的木屑', why: S.cards.bedding.d },
     { id: 'saltlick', x: 62, y: 62, bad: 1, card: 'salt', name: '鹽磚', why: S.cards.salt.d },
     { id: 'tunnel', x: 38, y: 62, bad: 0, name: '隧道', why: '隧道沒問題，牠們很喜歡鑽。' },
-    { hot: [[17, 36, 22, 20], [77, 34, 22, 20]], bad: 1, card: 'huts', name: '小屋只有兩間', why: S.cards.huts.d + ' 你又放了兩間進去。',
+    { hot: [[17, 36, 22, 20], [77, 34, 22, 20]], bad: 1, card: 'huts', name: '小屋只有兩間', hint: '四隻天竺鼠，籠子裡卻只有兩間小屋。點小屋看看。', why: S.cards.huts.d + ' 你又放了兩間進去。',
       onFind: () => { prop('hut', 38, 52); prop('hut', 60, 50); } },
   ]);
   clearProps();
@@ -564,7 +577,7 @@ GAMES.fence = async st => {
     { id: 'cable', x: 18, y: 82, bad: 1, card: 'floor', name: '電線', why: '天竺鼠什麼都會咬，電線要收好或套起來。' },
     { id: 'pothos', x: 84, y: 62, bad: 1, card: 'floor', name: '黃金葛', why: '黃金葛對天竺鼠有毒，放風區附近的盆栽先移走。' },
     { id: 'choc', x: 66, y: 46, bad: 1, card: 'floor', name: '巧克力', why: '巧克力有毒，吃的東西都先收起來。' },
-    { id: 'sofa', x: 34, y: 44, bad: 1, card: 'floor', name: '沙發底下的縫', why: '牠們會鑽進去躲，抓不出來；先用東西擋住。' },
+    { id: 'sofa', x: 34, y: 44, bad: 1, card: 'floor', name: '沙發底下的縫', hint: '牠們很會鑽縫。點沙發底下看看。', why: '牠們會鑽進去躲，抓不出來；先用東西擋住。' },
     { id: 'slipper', x: 50, y: 86, bad: 0, name: '拖鞋', why: '拖鞋不會怎樣，走路注意別踩到牠們就好。' },
   ]);
   clearProps(); gain(st.card);
