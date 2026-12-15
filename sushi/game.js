@@ -21,6 +21,10 @@
     nini:  { n: '小妮妮', tag: '謹慎', trait: '不能吃的東西踢掉，每樣多 5 分。', kickBonus: 5 }
   };
   const PIG_IDS = ['lulu', 'jin', 'huang', 'nini'];
+  // 存檔欄位型別不對（手改、舊格式）就退回預設，免得標題頁出錯
+  ['stars', 'best', 'book'].forEach(k => { const v = SV[k]; if (!v || typeof v !== 'object' || Array.isArray(v)) SV[k] = {}; });
+  if (!PIGS[SV.pig]) SV.pig = 'lulu';
+  SV.mute = SV.mute === true;
   const pigSrc = (p, pose) => '../v2/img/' + p + '_' + pose + '.webp';
 
   // ---------- 關卡 ----------
@@ -38,7 +42,7 @@
   // stars：1～3 星的分數門檻（依機器人模擬校準：小朋友約 1 星、一般約 2 星、熟手 3 星）
   const NORM = [
     { id: 'n1', name: '開店第一天', time: 30, foods: N1, badP: 0.3, suppP: 0, stars: [170, 330, 650], desc: '常見的菜，加上四種不能吃的。' },
-    { id: 'n2', name: '保健品上架', time: 40, foods: N16, badP: 0.36, suppP: 0.08, stars: [240, 460, 900], desc: '保健品吃了分數加倍。' },
+    { id: 'n2', name: '保健食品上架', time: 40, foods: N16, badP: 0.36, suppP: 0.08, stars: [240, 460, 900], desc: '保健食品吃了分數加倍。' },
     { id: 'n3', name: '轉盤加速', time: 40, foods: N16, badP: 0.36, suppP: 0.08, wait: 1.6, stars: [170, 450, 900], desc: '盤子不等人：轉到面前 1.6 秒沒處理就會轉走。' },
     { id: 'n4', name: '長得很像', time: 45, foods: ALL, badP: 0.44, suppP: 0.07, stars: [200, 410, 850], desc: '11 種容易搞混的食物上桌：冰山生菜、辣椒、大蒜……' },
     { id: 'n5', name: '尖峰時段', time: 50, foods: ALL, badP: 0.44, suppP: 0.07, wait: 1.3, stars: [220, 440, 950], desc: '全部食物，盤子 1.3 秒就轉走。' },
@@ -53,7 +57,7 @@
     chocolate: '巧克力對天竺鼠有毒，不能吃。', candy: '糖果太甜了，天竺鼠不能吃。', onion: '洋蔥會讓天竺鼠生病，不能吃。', bread: '麵包會讓天竺鼠肚子脹脹的，不能吃。'
   };
   const isBad = f => f.cat === 'm' || f.cat === 'x';
-  const CAT_TXT = { g: '可以吃', s: '保健品', m: '不能吃', x: '劇毒' };
+  const CAT_TXT = { g: '可以吃', s: '保健食品', m: '不能吃', x: '劇毒' };
   const CAT_COL = { g: '#5E8C4A', s: '#4E7AB0', m: '#D68A3C', x: '#C05040' };
 
   // ---------- 圖片 ----------
@@ -120,7 +124,7 @@
       }
     }
     return {
-      unlock(){ if (!ensure()) return; if (ac.state === 'suspended') ac.resume(); },
+      unlock(){ if (!ensure()) return; if (ac.state !== 'running') ac.resume(); },
       startMusic(b, vol){
         if (!ensure()) return; this.stopMusic(true);
         bpm = b || 108; musicVol = vol || 0.55; step = 0; nextT = ac.currentTime + 0.06;
@@ -133,7 +137,7 @@
       },
       hurry(){ bpm = 132; },
       pause(){ if (ac && ac.state === 'running') ac.suspend(); },
-      resume(){ if (ac && ac.state === 'suspended') ac.resume(); },
+      resume(){ if (ac && ac.state !== 'running') ac.resume(); },
       tick(hi){ if (!ensure()) return; tone(sfx, 'sine', hi ? 1046 : 784, ac.currentTime, 0.18, 0.18, 0.003); },
       eat(supp){ if (!ac) return; const t = ac.currentTime; kalimba(sfx, supp ? 91 : 88, t, 0.9); kalimba(sfx, supp ? 96 : 91, t + 0.07, 0.9); },
       kick(ok){ if (!ac) return; const t = ac.currentTime; noise(sfx, t, 0.22, 0.16, 'bandpass', 1400); thump(sfx, t, 0.4); if (ok) kalimba(sfx, 84, t + 0.06, 0.7); },
@@ -184,7 +188,7 @@
     const L = TRACK[track][lvIdx];
     return { lv: L, kids: track === 'kids', pig: SV.pig, running: true, over: false, countdown: 1.5, time: L.time || 0,
       score: 0, combo: 0, maxCombo: 0, served: 0, mistakes: 0, queue: [], fx: [], floats: [], stun: 0, stunDur: 0,
-      pose: 'front', poseT: 0, shakeT: 0, log: [], bubble: null, belt: 0, beltTarget: 0, screenShake: 0, newBook: [], hurried: false,
+      pose: 'front', poseT: 0, shakeT: 0, log: [], lastAdv: 0, stunSevere: false, bubble: null, belt: 0, beltTarget: 0, screenShake: 0, newBook: [], hurried: false,
       stats: { eatOk: 0, kickOk: 0, eatBad: 0, kickBad: 0, miss: 0 } };
   }
 
@@ -212,6 +216,7 @@
   function act(type){
     if (!S || !S.running || paused || S.countdown > 0 || S.stun > 0 || S.over) return;
     const it = S.queue[0]; if (!it) return;
+    if (S.kids && (Math.abs(it.x - CX) > 30 || performance.now() - S.lastAdv < 250)) return;   // 小朋友常連點，第二下不要算到下一盤
     const f = it.food, bad = isBad(f), right = (type === 'eat') !== bad;
     const P = PIGS[S.pig];
 
@@ -235,7 +240,7 @@
       S.fx.push({ food: f, type: 'eat', t: 0, dur: 0.18 });
       if (bad) {
         const d = (f.cat === 'x' ? 1.0 : 0.5) * (P.stunMul || 1);
-        S.stun = d; S.stunDur = d; S.combo = 0; S.screenShake = 0.25; S.stats.eatBad++;
+        S.stun = d; S.stunDur = d; S.stunSevere = f.cat === 'x'; S.combo = 0; S.screenShake = 0.25; S.stats.eatBad++;
         setPose(PIMG[S.pig].sick ? 'sick' : 'grr', d); Snd.bad(f.cat === 'x');
         setTip(f.n + '：' + f.tip, 'bad');
         logAdd(f, false, f.cat === 'x' ? '❌ 吃到劇毒' : '❌ 吃錯了');
@@ -274,11 +279,12 @@
   }
 
   function advance(){
-    S.beltTarget += 1;
-    if (S.kids && S.served >= S.lv.plates) { S.running = false; setTimeout(finish, 650); updateHUD(); return; }
+    S.beltTarget += 1; S.lastAdv = performance.now();
+    const cur = S;
+    if (S.kids && S.served >= S.lv.plates) { S.running = false; setTimeout(() => { if (S === cur) finish(); }, 650); updateHUD(); return; }
     if (!S.kids || S.served + S.queue.length < S.lv.plates) pushItem(SLOT[SLOT.length - 1] + 140);
     if (S.queue[0]) S.queue[0].wait = 0;
-    setTimeout(announce, 220);
+    setTimeout(() => { if (S === cur && S.running) announce(); }, 220);
     updateHUD();
   }
 
@@ -461,7 +467,7 @@
     ctx.fillStyle = '#FFF8F0'; ctx.strokeStyle = '#7A4E2E'; ctx.lineWidth = 3;
     rr(cx - w / 2 - 12, 150, w + 24, 84, 16); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
     ctx.font = 'bold 22px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#C05040'; ctx.fillText(S.stunDur >= 0.99 ? '劇毒！肚子好痛' : '吃錯了！肚子痛', cx, 172);
+    ctx.fillStyle = '#C05040'; ctx.fillText(S.stunSevere ? '劇毒！肚子好痛' : '吃錯了！肚子痛', cx, 172);
     ctx.font = 'bold 17px "Noto Sans TC",sans-serif'; ctx.fillStyle = '#7A4E2E';
     ctx.fillText('麻痺中 ' + S.stun.toFixed(1) + ' 秒・按鍵無效', cx, 198);
     ctx.fillStyle = '#EBD9C4'; rr(cx - w / 2, 214, w, 10, 5); ctx.fill();
@@ -602,6 +608,7 @@
 
   // ---------- 開局、結算 ----------
   function startLevel(){
+    ['ovPause', 'ovResult', 'ovIntro'].forEach(id => ov(id, 0));
     loadPig(SV.pig);
     Snd.unlock(); Snd.tick(false);
     if (track === 'kids') Voice.say('開店囉！');                 // iOS 要在按鈕的手勢裡先念一次，之後才念得出來
@@ -644,20 +651,21 @@
     if (firstClear && !hasNext) h += '<div class="rnote" style="margin-top:8px">🎉 ' + (S.kids ? '兒童模式' : '正式營業') + '全部過關！</div>';
     h += '<div class="btns stick">' + (nextOpen ? '<button class="btn main" id="rNext">下一關</button>' : '') +
          '<button class="btn' + (nextOpen ? '' : ' main') + '" id="rRetry">再玩一次</button><button class="btn" id="rList">關卡列表</button></div>';
+    const cur = S;
     setTimeout(() => {
-      if (!S || !S.over) return;
+      if (S !== cur || !S.over) return;
       $('resBody').innerHTML = h; ov('ovResult', 1);
       for (let i = 0; i < st; i++) setTimeout(() => Snd.star(i), 250 + i * 350);
       if (S.kids) Voice.say(st >= 3 ? '全部答對，好厲害！' : '顧店完成！');
       const go = (id2, fn) => { const b = $(id2); if (b) b.addEventListener('click', () => { ov('ovResult', 0); fn(); }); };
-      go('rNext', () => openIntro(lvIdx + 1));
+      go('rNext', () => { openLevels(track); openIntro(lvIdx + 1); });
       go('rRetry', () => startLevel());
       go('rList', () => openLevels(track));
     }, 700);
   }
 
   // ---------- 暫停 ----------
-  function pause(){ if (!S || S.over || paused) return; paused = true; Snd.pause(); Voice.stop(); ov('ovPause', 1); }
+  function pause(){ if (!S || S.over || !S.running || paused) return; paused = true; Snd.pause(); Voice.stop(); ov('ovPause', 1); }
   function resume(){ paused = false; ov('ovPause', 0); lt = performance.now(); Snd.resume(); }
   $('bPause').addEventListener('click', pause);
   $('pResume').addEventListener('click', resume);
@@ -689,7 +697,7 @@
     const got = id => !!SV.book[id];
     const n = F.FOODS.filter(f => got(f.id)).length, all = F.FOODS.length;
     $('bkCount').innerHTML = '<b>' + n + '/' + all + '</b>' + (n >= all ? ' <span class="badge">🏅 食堂營養師</span>' : '');
-    const groups = [['g', '✅ 可以吃'], ['s', '💊 保健品'], ['m', '⚠️ 不能吃'], ['x', '☠️ 劇毒']];
+    const groups = [['g', '✅ 可以吃'], ['s', '💊 保健食品'], ['m', '⚠️ 不能吃'], ['x', '☠️ 劇毒']];
     $('bkBody').innerHTML = groups.map(g => '<div class="bk-g ' + g[0] + '">' + g[1] + '</div><div class="bk">' +
       F.FOODS.filter(f => f.cat === g[0]).map(f => got(f.id)
         ? '<button class="fc" data-id="' + f.id + '"><img src="' + IMG[f.id].src + '" alt="">' + esc(f.n) + '</button>'
