@@ -92,7 +92,7 @@
            grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "cv cv" "tip tip" "eat kick"; }
   #cvbox { grid-area: cv; position: relative; width: 100%; aspect-ratio: 8 / 5; max-height: 52dvh; display: flex; align-items: center; justify-content: center; }
   #cv { display: block; border-radius: 18px; box-shadow: 0 4px 14px rgba(90,58,34,.18); touch-action: manipulation; }
-  #tipbox { grid-area: tip; min-height: 0; overflow: hidden; }
+  #tipbox { grid-area: tip; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }  /* 紀錄放不下時底部淡出，不要硬切半行 */
   #tip { background: #FFF; border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.6; color: var(--ink2); border-left: 6px solid var(--acc); min-height: 48px; }
   #tip.good { border-left-color: var(--green); }
   #log { list-style: none; margin: 8px 0 0; padding: 0; }
